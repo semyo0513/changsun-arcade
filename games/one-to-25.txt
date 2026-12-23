@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1부터 25까지</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0f7c78;color:#fff;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+  body{display:grid;place-content:center;justify-items:center;gap:14px;padding:12px;overflow:hidden}
+  #bar{display:flex;justify-content:space-between;width:100%;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  #grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;width:min(94vw,calc(100vh - 150px),560px);aspect-ratio:1}
+  #grid button{border:0;border-radius:10px;background:#fff4d2;color:#123b3a;font-family:inherit;font-weight:700;font-size:clamp(18px,5vmin,32px);line-height:1;box-shadow:0 4px 0 #d9b65c;cursor:pointer;touch-action:manipulation;padding:0}
+  #grid button:active{transform:translateY(3px);box-shadow:0 1px 0 #d9b65c}
+  #grid button.done{background:#0b6562;color:#6fb3af;box-shadow:none}
+  #grid button.bad{background:#e5383b;color:#fff;box-shadow:0 4px 0 #9d1d20}
+  button:focus-visible{outline:4px solid #ffc933;outline-offset:1px}
+  #msg{min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;word-break:keep-all}
+  #go{min-height:52px;padding:0 32px;border:0;border-radius:26px;background:#ffc933;color:#241a05;font-family:inherit;font-weight:700;font-size:19px;line-height:1;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="bar"><span id="next">1부터 25까지</span><span id="clock">0.00초</span></div>
+<div id="grid"></div>
+<div id="msg"><button id="go">시작하기</button></div>
+<script>
+// 1부터 25까지: 걸린 시간이 기록. 틀리면 1초를 더한다.
+const grid = document.getElementById('grid'), nextEl = document.getElementById('next');
+const clock = document.getElementById('clock'), go = document.getElementById('go');
+let next = 0, t0 = 0, penalty = 0, playing = false;
+const cells = Array.from({length: 25}, (_, i) => {
+  const b = document.createElement('button');
+  b.textContent = '?'; b.disabled = true;
+  b.addEventListener('click', () => press(b));
+  grid.append(b); return b;
+});
+const elapsed = () => (performance.now() - t0) / 1000 + penalty;
+
+function start() {
+  const n = Array.from({length: 25}, (_, i) => i + 1);
+  for (let i = 24; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [n[i], n[j]] = [n[j], n[i]]; }
+  cells.forEach((b, i) => { b.textContent = n[i]; b.className = ''; b.disabled = false; });
+  next = 1; penalty = 0; t0 = performance.now(); playing = true;
+  nextEl.textContent = '다음 숫자 1'; go.style.visibility = 'hidden';
+  cells[12].focus({preventScroll: true});
+}
+function press(b) {
+  if (!playing || b.className === 'done') return;
+  if (+b.textContent !== next) {
+    penalty += 1; b.className = 'bad'; nextEl.textContent = '다음 숫자 ' + next + ' (1초 추가)';
+    setTimeout(() => { if (b.className === 'bad') b.className = ''; }, 300);
+    return;
+  }
+  b.className = 'done'; next++;
+  if (next > 25) return finish();
+  nextEl.textContent = '다음 숫자 ' + next;
+}
+function finish() {
+  playing = false;
+  const s = Math.round(elapsed() * 100) / 100;
+  clock.textContent = s.toFixed(2) + '초'; nextEl.textContent = '완료';
+  go.textContent = '다시 하기'; go.style.visibility = 'visible'; go.focus();
+  // 오락실로 점수 보내기
+  parent.postMessage({type: 'arcade-score', score: s}, '*');
+}
+go.addEventListener('click', start);
+
+function move(dx, dy) {
+  if (!playing) return;
+  let i = cells.indexOf(document.activeElement); if (i < 0) i = 12;
+  const x = Math.max(0, Math.min(4, i % 5 + dx)), y = Math.max(0, Math.min(4, Math.floor(i / 5) + dy));
+  cells[y * 5 + x].focus({preventScroll: true});
+}
+const dirs = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+addEventListener('keydown', e => { if (dirs[e.key]) { e.preventDefault(); move(...dirs[e.key]); } });
+
+const was = {0: true};
+function padStep() {
+  let p = null;
+  try { p = [...navigator.getGamepads()].find(Boolean); } catch (e) {}
+  if (!p) return;
+  const on = {
+    0: p.buttons[0]?.pressed, 12: p.buttons[12]?.pressed || p.axes[1] < -.6, 13: p.buttons[13]?.pressed || p.axes[1] > .6,
+    14: p.buttons[14]?.pressed || p.axes[0] < -.6, 15: p.buttons[15]?.pressed || p.axes[0] > .6
+  };
+  const act = {0: () => playing ? document.activeElement.click() : go.click(), 12: () => move(0, -1), 13: () => move(0, 1), 14: () => move(-1, 0), 15: () => move(1, 0)};
+  for (const k in on) { if (on[k] && !was[k]) act[k](); was[k] = !!on[k]; }
+}
+(function loop() { padStep(); if (playing) clock.textContent = elapsed().toFixed(2) + '초'; requestAnimationFrame(loop); })();
+go.focus();
+</script>
+</body>
+</html>

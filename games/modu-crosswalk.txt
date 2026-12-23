@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>모두의 횡단보도 3D: Crossy Barrier-Free</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap');
+
+* { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+body, html {
+  width: 100%; height: 100%; overflow: hidden;
+  background: #38bdf8; font-family: 'Noto Sans KR', sans-serif;
+  touch-action: none;
+}
+#webgl-container { position: fixed; inset: 0; z-index: 1; }
+
+/* HUD */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; display: none; }
+.hud-top-left {
+  position: absolute; top: 18px; left: 24px;
+  text-shadow: 0 4px 0 rgba(0,0,0,0.45), 0 0 14px rgba(0,0,0,0.3);
+}
+.score-main { font-family: 'Jua', sans-serif; font-size: 56px; color: #fff; line-height: 1; }
+.score-top { font-size: 15px; font-weight: 900; color: #ffd93d; margin-top: 2px; }
+
+.hud-top-right {
+  position: absolute; top: 18px; right: 20px;
+  display: flex; align-items: center; gap: 10px; pointer-events: auto;
+}
+.char-badge {
+  background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px);
+  border: 2px solid rgba(255,255,255,0.22); border-radius: 14px;
+  padding: 8px 14px; color: #fff; display: flex; align-items: center; gap: 10px;
+}
+.char-badge-name { font-weight: 900; font-size: 14px; }
+.meter-wrap { width: 96px; height: 8px; background: rgba(255,255,255,0.18); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+.meter-fill { height: 100%; width: 0%; background: #4ade80; transition: width 0.1s; }
+.icon-btn {
+  width: 44px; height: 44px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.25);
+  background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 20px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+
+#extend-btn {
+  position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%);
+  pointer-events: auto; display: none;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff; border: 3px solid #fff; border-radius: 99px;
+  padding: 10px 22px; font-weight: 900; font-size: 15px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.4); cursor: pointer;
+}
+
+.mini-board {
+  position: absolute; bottom: 20px; left: 20px;
+  background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.15); border-radius: 14px;
+  padding: 10px 14px; color: #e2e8f0; font-size: 12px; min-width: 185px;
+}
+.mini-board h4 { font-size: 11px; color: #94a3b8; margin-bottom: 6px; }
+.mini-row { display: flex; justify-content: space-between; padding: 2px 0; }
+.mini-row.active { color: #ffd93d; font-weight: 900; }
+@media (max-width: 768px) { .mini-board { display: none; } }
+
+.dpad {
+  position: absolute; bottom: 22px; right: 22px;
+  width: 148px; height: 148px; pointer-events: auto;
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 6px;
+  opacity: 0.78;
+}
+.dpad-btn {
+  background: rgba(255,255,255,0.22); backdrop-filter: blur(6px);
+  border: 2px solid rgba(255,255,255,0.4); border-radius: 12px;
+  color: #fff; font-size: 20px; font-weight: 900; cursor: pointer;
+}
+
+#toast {
+  position: fixed; top: 88px; left: 50%; transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.88); color: #fff;
+  padding: 8px 18px; border-radius: 99px; font-weight: 700; font-size: 14px;
+  border: 2px solid rgba(255,255,255,0.25); pointer-events: none;
+  opacity: 0; transition: opacity 0.2s; z-index: 25;
+}
+#toast.show { opacity: 1; }
+
+/* 시작 화면 */
+#title-screen {
+  position: fixed; inset: 0; z-index: 30;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: linear-gradient(180deg, rgba(15,23,42,0.5) 0%, rgba(15,23,42,0.15) 45%, rgba(15,23,42,0.88) 100%);
+  padding: 20px;
+}
+.title-header { text-align: center; margin-top: 6px; }
+.title-badge {
+  display: inline-block; background: #fbbf24; color: #1e293b;
+  font-weight: 900; font-size: 12px; padding: 4px 12px; border-radius: 99px;
+  margin-bottom: 6px; box-shadow: 0 3px 0 #b45309;
+}
+.title-logo {
+  font-family: 'Jua', sans-serif; font-size: clamp(34px, 5vw, 56px);
+  color: #fff; text-shadow: 0 5px 0 #1e293b, 0 8px 20px rgba(0,0,0,0.5);
+}
+.title-sub { color: #e2e8f0; font-size: 13px; margin-top: 4px; }
+
+.preview-panel {
+  margin: auto; max-width: 640px; width: 100%;
+  background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(12px);
+  border: 2px solid rgba(255,255,255,0.22); border-radius: 22px;
+  padding: 18px 22px; color: #fff; text-align: center;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+}
+.preview-name { font-family: 'Jua', sans-serif; font-size: 26px; color: #ffd93d; }
+.preview-desc { font-size: 13px; color: #cbd5e1; margin: 6px 0 10px; line-height: 1.45; }
+.preview-stats { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; font-size: 12px; }
+.stat-pill { background: rgba(255,255,255,0.12); padding: 4px 10px; border-radius: 8px; font-weight: 700; }
+
+.char-selector-wrap { max-width: 820px; width: 100%; margin: 0 auto; }
+.char-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
+.char-card {
+  background: rgba(30, 41, 59, 0.88); border: 3px solid rgba(255,255,255,0.15);
+  border-radius: 16px; padding: 10px 6px; text-align: center; color: #fff; cursor: pointer;
+}
+.char-card.selected { border-color: #ffd93d; background: rgba(51, 65, 85, 0.96); box-shadow: 0 0 20px rgba(255, 217, 61, 0.35); }
+.char-emoji { font-size: 26px; display: block; margin-bottom: 4px; }
+.char-title { font-weight: 900; font-size: 13px; }
+.char-best { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+.char-rate { font-size: 10px; color: #4ade80; font-weight: 700; }
+
+.mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.start-btn {
+  width: 100%; padding: 15px; border-radius: 16px; border: none;
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  box-shadow: 0 6px 0 #15803d; color: #fff; font-family: 'Jua', sans-serif; font-size: 22px; cursor: pointer;
+}
+.btn-2p { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); box-shadow: 0 6px 0 #b45309; font-size: 18px; }
+.p2-score-hud { font-family: 'Jua', sans-serif; font-size: 26px; color: #ffd93d; margin-top: 2px; }
+#mission-banner {
+  position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+  background: rgba(2, 132, 199, 0.9); color: #fff; font-weight: 900; font-size: 14px;
+  padding: 8px 18px; border-radius: 99px; border: 2px solid #bae6fd;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+}
+
+/* 결과 화면 */
+#result-screen {
+  position: fixed; inset: 0; z-index: 40; display: none;
+  background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(10px);
+  align-items: center; justify-content: center; padding: 18px;
+}
+.report-card { background: #fff; color: #0f172a; border-radius: 24px; max-width: 480px; width: 100%; padding: 24px; }
+.report-header { text-align: center; border-bottom: 2px dashed #e2e8f0; padding-bottom: 14px; }
+.report-reason { display: inline-block; background: #fee2e2; color: #dc2626; font-weight: 900; font-size: 12px; padding: 4px 12px; border-radius: 99px; margin-bottom: 6px; }
+.report-score { font-family: 'Jua', sans-serif; font-size: 46px; color: #0f172a; line-height: 1; }
+.report-sub { font-size: 13px; color: #64748b; margin-top: 4px; font-weight: 700; }
+.impact-box { background: #f8fafc; border-radius: 16px; padding: 14px; margin: 14px 0; border: 1px solid #e2e8f0; }
+.impact-title { font-weight: 900; font-size: 13px; color: #334155; margin-bottom: 8px; }
+.bar-bg { width: 100%; height: 14px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); width: 0%; transition: width 0.6s ease; }
+.impact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.impact-stat { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; }
+.impact-stat-label { font-size: 11px; color: #64748b; font-weight: 700; }
+.impact-stat-val { font-size: 18px; font-weight: 900; color: #0f172a; margin-top: 2px; }
+.obstacle-list { font-size: 12px; color: #475569; margin-top: 8px; line-height: 1.5; }
+.report-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.btn-retry { padding: 13px; border-radius: 14px; border: none; background: #16a34a; color: #fff; font-weight: 900; font-size: 15px; cursor: pointer; box-shadow: 0 4px 0 #15803d; }
+.btn-change { padding: 13px; border-radius: 14px; border: 2px solid #cbd5e1; background: #fff; color: #334155; font-weight: 900; font-size: 15px; cursor: pointer; }
+
+</style>
+</head>
+<body>
+  <div id="webgl-container"></div>
+
+  <div id="hud">
+    <div class="hud-top-left">
+      <div class="score-main" id="hud-score">0</div>
+      <div class="score-top" id="hud-top">TOP 0</div>
+      <div class="p2-score-hud" id="hud-p2-score" style="display:none;">P2: 0</div>
+    </div>
+    <div id="mission-banner" style="display:none;">🚌 10칸 앞 저상버스 대기 중! (8.0초)</div>
+    <div class="hud-top-right">
+      <div class="char-badge">
+        <span id="hud-emoji" style="font-size:22px;">🚶</span>
+        <div>
+          <div class="char-badge-name" id="hud-name">일반인</div>
+          <div class="meter-wrap"><div class="meter-fill" id="hud-meter"></div></div>
+        </div>
+      </div>
+      <button class="icon-btn" id="btn-mute" title="음소거">🔊</button>
+    </div>
+
+    <button id="extend-btn">⏱️ 보행시간 연장 (E)</button>
+
+    <div class="mini-board" id="mini-board">
+      <h4>🏆 캐릭터별 최고 기록</h4>
+      <div id="mini-board-rows"></div>
+    </div>
+
+    <div class="dpad">
+      <div></div><button class="dpad-btn" data-dir="up">▲</button><div></div>
+      <button class="dpad-btn" data-dir="left">◀</button>
+      <button class="dpad-btn" data-dir="down">▼</button>
+      <button class="dpad-btn" data-dir="right">▶</button>
+    </div>
+  </div>
+
+  <div id="toast">알림</div>
+
+  <div id="title-screen">
+    <div class="title-header">
+      <div class="title-badge">3D VOXEL BARRIER-FREE</div>
+      <h1 class="title-logo">모두의 횡단보도</h1>
+      <p class="title-sub">"비장애인에게는 15초면 건너는 횡단보도, 누군가에게는 목숨을 건 우회로가 된다."</p>
+    </div>
+
+    <div class="preview-panel">
+      <div class="preview-name" id="prev-name">🚶 일반인</div>
+      <div class="preview-desc" id="prev-desc">모든 지형 제약이 없는 기준 캐릭터입니다.</div>
+      <div class="preview-stats" id="prev-stats"></div>
+    </div>
+
+    <div class="char-selector-wrap">
+      <div class="char-grid" id="char-grid"></div>
+      <div class="mode-row">
+        <button class="start-btn" id="btn-start">1인 플레이 (SPACE)</button>
+        <button class="start-btn btn-2p" id="btn-start-2p">2인 동시 대결 (WASD vs 방향키)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-screen">
+    <div class="report-card">
+      <div class="report-header">
+        <div class="report-reason" id="res-reason">차량 충돌</div>
+        <div class="report-score" id="res-score">0점</div>
+        <div class="report-sub" id="res-best">최고 기록: 0점 | 소요 시간: 0.0초</div>
+      </div>
+      <div class="impact-box">
+        <div class="impact-title" id="res-rate-text">일반인 최고 기록 대비 달성률: 0%</div>
+        <div class="bar-bg"><div class="bar-fill" id="res-bar"></div></div>
+        <div class="impact-grid">
+          <div class="impact-stat">
+            <div class="impact-stat-label">우회로 추가 이동</div>
+            <div class="impact-stat-val" id="res-detour">+0칸</div>
+          </div>
+          <div class="impact-stat">
+            <div class="impact-stat-label">친절한 행인 도움</div>
+            <div class="impact-stat-val" id="res-helper">0회</div>
+          </div>
+        </div>
+        <div class="obstacle-list" id="res-obstacles">방해받은 장애물: 없음</div>
+      </div>
+      <div class="report-actions">
+        <button class="btn-retry" id="btn-retry">다시 도전 (Space)</button>
+        <button class="btn-change" id="btn-change">캐릭터 변경</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+  }
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  playTone(freq, type, dur, vol = 0.14, slideTo = null) {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+  step(combo = 0) {
+    const base = 290 + Math.min(combo, 16) * 18;
+    this.playTone(base, 'triangle', 0.07, 0.12, base * 1.35);
+  }
+  curbHit() { this.playTone(110, 'sawtooth', 0.12, 0.18, 65); }
+  helper() {
+    this.playTone(523, 'sine', 0.12, 0.15);
+    setTimeout(() => this.playTone(659, 'sine', 0.14, 0.15), 80);
+    setTimeout(() => this.playTone(784, 'sine', 0.22, 0.15), 160);
+  }
+  crash() { this.playTone(140, 'sawtooth', 0.35, 0.25, 40); }
+  fall() { this.playTone(400, 'sine', 0.4, 0.2, 80); }
+}
+
+</script>
+  <script>
+const CHARACTERS = [
+  {
+    id: 'normal', name: '일반인', emoji: '🚶', delay: 100, zoom: 1.0,
+    color: 0x3b82f6,
+    desc: '모든 지형 제약이 없는 기준 캐릭터입니다. 5cm 턱도 자유롭게 통과합니다.',
+    pills: ['이동 100ms', '5cm 턱 통과', '기준점 100%']
+  },
+  {
+    id: 'wheelchair', name: '휠체어', emoji: '🧑‍🦽', delay: 155, zoom: 1.0,
+    color: 0xef4444,
+    desc: '5cm 턱 정면 진입 불가! 노란색 점자 경사로로 우회해야 하며 파손 보도에서 2.3배 느려집니다.',
+    pills: ['이동 155ms', '턱 진입 불가', '경사로 부스트']
+  },
+  {
+    id: 'pregnant', name: '임산부', emoji: '🤰', delay: 190, zoom: 1.0,
+    color: 0xec4899,
+    desc: '연속 4칸 이상 급가속 시 피로도가 상승해 일시적으로 둔화됩니다. 신호 잔여시간이 강조됩니다.',
+    pills: ['이동 190ms', '피로도 게이지', '신호 강조']
+  },
+  {
+    id: 'child', name: '어린이', emoji: '🧒', delay: 120, zoom: 1.2,
+    color: 0xf59e0b,
+    desc: '발걸음은 빠르지만 시선이 낮아(줌인) 불법주차 SUV/버스 뒤 사각지대가 발생합니다.',
+    pills: ['이동 120ms', '낮은 시야(줌인)', '사각지대 주의']
+  },
+  {
+    id: 'elderly', name: '지팡이 노약자', emoji: '🧑‍🦯', delay: 250, zoom: 1.0,
+    color: 0x8b5cf6,
+    desc: '가장 긴 이동 딜레이와 빗길/파손보도 미끄러짐 위험. 보행시간 연장 버튼을 사용할 수 있습니다.',
+    pills: ['이동 250ms', '미끄러짐 위험', '시간연장 버튼']
+  }
+];
+
+</script>
+  <script>
+// Three.js 3D Voxel Engine - 모두의 횡단보도
+const PLAY_MIN_X = -7;
+const PLAY_MAX_X = 7;
+const WORLD_MIN_X = -15;
+const WORLD_MAX_X = 15;
+
+const sound = new SoundEngine();
+const storageKey = 'crossy_bf_3d_records_v1';
+const records = JSON.parse(localStorage.getItem(storageKey) || '{}');
+const getBest = id => records[id] || 0;
+const saveBest = (id, s) => {
+  if (s > getBest(id)) { records[id] = s; localStorage.setItem(storageKey, JSON.stringify(records)); }
+};
+
+// Three.js Scene, Orthographic Camera, Renderer
+const container = document.getElementById('webgl-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x38bdf8);
+
+const aspect = window.innerWidth / window.innerHeight;
+const viewSize = 11;
+const camera = new THREE.OrthographicCamera(
+  -viewSize * aspect, viewSize * aspect, viewSize, -viewSize, 0.1, 120
+);
+camera.position.set(14, 18, 14);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+// 조명 (길건너 친구들 스타일의 선명한 직사광 + 환경광)
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
+scene.add(ambientLight);
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.78);
+dirLight.position.set(15, 28, 12);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 2048;
+dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.camera.near = 1;
+dirLight.shadow.camera.far = 80;
+const d = 22;
+dirLight.shadow.camera.left = -d;
+dirLight.shadow.camera.right = d;
+dirLight.shadow.camera.top = d;
+dirLight.shadow.camera.bottom = -d;
+scene.add(dirLight);
+scene.add(dirLight.target);
+
+window.addEventListener('resize', () => {
+  const a = window.innerWidth / window.innerHeight;
+  camera.left = -viewSize * a;
+  camera.right = viewSize * a;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// 공용 3D 복셀 박스 생성 헬퍼
+function makeBox(w, h, d, color) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const mat = new THREE.MeshLambertMaterial({ color });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// 3D 복셀 캐릭터 빌더
+function buildCharacterMesh(charDef) {
+  const group = new THREE.Group();
+  if (charDef.id === 'wheelchair') {
+    const w1 = makeBox(0.12, 0.45, 0.55, 0x1e293b); w1.position.set(-0.34, 0.22, 0); group.add(w1);
+    const w2 = makeBox(0.12, 0.45, 0.55, 0x1e293b); w2.position.set(0.34, 0.22, 0); group.add(w2);
+    const seat = makeBox(0.56, 0.12, 0.5, 0x475569); seat.position.set(0, 0.28, 0); group.add(seat);
+    const back = makeBox(0.56, 0.45, 0.12, 0x334155); back.position.set(0, 0.5, -0.2); group.add(back);
+    const body = makeBox(0.44, 0.42, 0.38, charDef.color); body.position.set(0, 0.52, 0.04); group.add(body);
+    const head = makeBox(0.48, 0.45, 0.46, 0xfde68a); head.position.set(0, 0.96, 0.04); group.add(head);
+    const hair = makeBox(0.5, 0.14, 0.48, 0x1e293b); hair.position.set(0, 1.22, 0.04); group.add(hair);
+  } else {
+    const s = charDef.id === 'child' ? 0.78 : 1.0;
+    const l1 = makeBox(0.18 * s, 0.24 * s, 0.22 * s, 0x1e293b); l1.position.set(-0.14 * s, 0.12 * s, 0); group.add(l1);
+    const l2 = makeBox(0.18 * s, 0.24 * s, 0.22 * s, 0x1e293b); l2.position.set(0.14 * s, 0.12 * s, 0); group.add(l2);
+    const body = makeBox(0.5 * s, 0.46 * s, 0.42 * s, charDef.color); body.position.set(0, 0.46 * s, 0); group.add(body);
+    if (charDef.id === 'pregnant') {
+      const belly = makeBox(0.42, 0.3, 0.2, charDef.color); belly.position.set(0, 0.4, 0.24); group.add(belly);
+    }
+    if (charDef.id === 'child') {
+      const bag = makeBox(0.36, 0.32, 0.16, 0xef4444); bag.position.set(0, 0.38, -0.22); group.add(bag);
+    }
+    const head = makeBox(0.52 * s, 0.48 * s, 0.48 * s, 0xfde68a); head.position.set(0, 0.94 * s, 0); group.add(head);
+    const hairCol = charDef.id === 'elderly' ? 0xe2e8f0 : (charDef.id === 'child' ? 0xfacc15 : 0x334155);
+    const hair = makeBox(0.54 * s, 0.15 * s, 0.5 * s, hairCol); hair.position.set(0, 1.2 * s, 0); group.add(hair);
+    const eye1 = makeBox(0.08 * s, 0.08 * s, 0.06 * s, 0x0f172a); eye1.position.set(-0.12 * s, 0.96 * s, 0.24 * s); group.add(eye1);
+    const eye2 = makeBox(0.08 * s, 0.08 * s, 0.06 * s, 0x0f172a); eye2.position.set(0.12 * s, 0.96 * s, 0.24 * s); group.add(eye2);
+    if (charDef.id === 'elderly') {
+      const cane = makeBox(0.07, 0.72, 0.07, 0xf8fafc); cane.position.set(0.34, 0.36, 0.15); group.add(cane);
+    }
+  }
+  return group;
+}
+
+// 3D 복셀 차량 빌더
+function buildVehicleMesh(v) {
+  const g = new THREE.Group();
+  const w1 = makeBox(0.35, 0.22, 0.88, 0x0f172a); w1.position.set(-v.len * 0.28, 0.11, 0); g.add(w1);
+  const w2 = makeBox(0.35, 0.22, 0.88, 0x0f172a); w2.position.set(v.len * 0.28, 0.11, 0); g.add(w2);
+  if (v.kind === 'bus') {
+    const body = makeBox(v.len, 0.85, 0.78, v.color); body.position.set(0, 0.58, 0); g.add(body);
+    const win = makeBox(v.len - 0.2, 0.28, 0.8, 0xe0f2fe); win.position.set(0, 0.72, 0); g.add(win);
+  } else if (v.kind === 'moto') {
+    const body = makeBox(v.len, 0.35, 0.4, v.color); body.position.set(0, 0.32, 0); g.add(body);
+    const rider = makeBox(0.36, 0.42, 0.36, 0x1e293b); rider.position.set(0, 0.65, 0); g.add(rider);
+  } else {
+    const body = makeBox(v.len, 0.38, 0.76, v.color); body.position.set(0, 0.34, 0); g.add(body);
+    const cab = makeBox(v.len * 0.56, 0.34, 0.68, 0xf8fafc); cab.position.set(0, 0.68, 0); g.add(cab);
+  }
+  if (v.violator) {
+    const siren = makeBox(0.28, 0.16, 0.28, 0xef4444);
+    siren.position.set(0, v.kind === 'bus' ? 1.08 : 0.92, 0);
+    g.add(siren);
+    v.sirenMesh = siren;
+  }
+  return g;
+}
+
+// 3D 나무 빌더
+function buildTreeMesh() {
+  const g = new THREE.Group();
+  const trunk = makeBox(0.34, 0.45, 0.34, 0x78350f); trunk.position.set(0, 0.22, 0); g.add(trunk);
+  const leaves1 = makeBox(0.82, 0.75, 0.82, 0x65a30d); leaves1.position.set(0, 0.82, 0); g.add(leaves1);
+  const leaves2 = makeBox(0.62, 0.32, 0.62, 0x84cc16); leaves2.position.set(0, 1.35, 0); g.add(leaves2);
+  return g;
+}
+
+// 게임 상태
+const lanes = new Map();
+let selectedCharIdx = 0;
+let gameState = 'title';
+let isTwoPlayer = false;
+let player = null;
+let playerMesh = null;
+let player2 = null;
+let player2Mesh = null;
+let inputQueue = [];
+let inputQueue2 = [];
+let shake = 0;
+let lastTime = 0;
+let sidewalkMotoEvent = null; // { z, x, dir, timer, mesh, warnMesh }
+let motoEventCooldown = 10;
+let busMission = null; // { z, x, timer }
+
+function createSidewalk(z, safe = false) {
+  const group = new THREE.Group();
+  const tiles = {};
+  const hasCurb = !safe; // 모든 일반 인도에 5cm 턱 적용 (휠체어 체감 극대화)
+  const rampXs = new Set();
+  if (hasCurb) {
+    rampXs.add(Math.floor(Math.random() * 5) - 5);
+    rampXs.add(Math.floor(Math.random() * 5) + 1);
+  }
+  for (let x = WORLD_MIN_X; x <= WORLD_MAX_X; x++) {
+    let type = 'normal';
+    if (x < PLAY_MIN_X || x > PLAY_MAX_X) {
+      type = Math.random() < 0.58 ? 'tree' : 'normal';
+    } else if (!safe) {
+      if (rampXs.has(x)) type = 'ramp';
+      else if (Math.random() < 0.14) type = 'broken';
+      else if (Math.random() < 0.08) type = 'kickboard';
+      else if (Math.random() < 0.07) type = 'puddle';
+      else if (Math.random() < 0.06) type = 'parked';
+    }
+    tiles[x] = type;
+
+    let col = (x + z) % 2 === 0 ? 0xa3e635 : 0x84cc16;
+    let h = hasCurb ? 0.34 : 0.14;
+    if (x < PLAY_MIN_X || x > PLAY_MAX_X) col = (x + z) % 2 === 0 ? 0x84cc16 : 0x65a30d;
+    else if (type === 'ramp') { col = 0xfacc15; h = 0.14; }
+    else if (type === 'broken') { col = 0x78716c; h = 0.18; }
+    else if (type === 'puddle') col = 0x38bdf8;
+
+    const tileMesh = makeBox(1, h, 1, col);
+    tileMesh.position.set(x, h / 2 - 0.14, -z);
+    group.add(tileMesh);
+
+    if (type === 'tree') {
+      const t = buildTreeMesh(); t.position.set(x, h - 0.14, -z); group.add(t);
+    } else if (type === 'kickboard') {
+      const k = makeBox(0.28, 0.55, 0.28, 0xf97316); k.position.set(x, h + 0.14, -z); group.add(k);
+    } else if (type === 'parked') {
+      // 불법 주정차 대형 SUV (어린이 시야 사각지대 유발)
+      const p = makeBox(0.9, 1.15, 0.82, 0x475569); p.position.set(x, h + 0.42, -z); group.add(p);
+    }
+  }
+
+  let helper = null;
+  if (!safe && Math.random() < 0.22) {
+    const hx = Math.floor(Math.random() * 11) - 5;
+    const hMesh = makeBox(0.45, 0.7, 0.45, 0x22c55e);
+    hMesh.position.set(hx, 0.4, -z);
+    group.add(hMesh);
+    helper = { x: hx, collected: false, mesh: hMesh };
+  }
+
+  const busStopX = !safe && Math.random() < 0.1 ? Math.floor(Math.random() * 7) - 3 : null;
+  if (busStopX !== null) {
+    const bMesh = makeBox(0.5, 1.1, 0.5, 0x0284c7);
+    bMesh.position.set(busStopX, 0.6, -z);
+    group.add(bMesh);
+  }
+
+  scene.add(group);
+  return { z, kind: 'sidewalk', hasCurb, tiles, helper, busStopX, group };
+}
+
+function createRoad(z) {
+  const group = new THREE.Group();
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  const speed = (2.2 + Math.min(z * 0.025, 2.5) + Math.random() * 1.4) * dir;
+  const hasCrosswalk = Math.random() < 0.45;
+  const crosswalkX = hasCrosswalk ? Math.floor(Math.random() * 5) - 2 : null;
+
+  for (let x = WORLD_MIN_X; x <= WORLD_MAX_X; x++) {
+    const col = (crosswalkX === x) ? 0xf8fafc : (x % 2 === 0 ? 0x334155 : 0x3b4758);
+    const t = makeBox(1, 0.1, 1, col);
+    t.position.set(x, -0.09, -z);
+    group.add(t);
+  }
+
+  const signal = hasCrosswalk ? {
+    state: Math.random() < 0.5 ? 'green' : 'red',
+    timer: Math.random() * 4 + 2,
+    lightMesh: null
+  } : null;
+
+  if (signal) {
+    const pole = makeBox(0.18, 1.2, 0.18, 0x1e293b);
+    pole.position.set(crosswalkX + 0.85, 0.55, -z);
+    group.add(pole);
+    const light = makeBox(0.28, 0.28, 0.28, signal.state === 'green' ? 0x22c55e : 0xef4444);
+    light.position.set(crosswalkX + 0.85, 1.25, -z);
+    group.add(light);
+    signal.lightMesh = light;
+  }
+
+  const vehicles = [];
+  const count = 2 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < count; i++) {
+    const r = Math.random();
+    let kind = 'car', len = 1.6, color = [0xef4444, 0x3b82f6, 0xeab308, 0x10b981][Math.floor(Math.random() * 4)];
+    if (r < 0.25) { kind = 'bus'; len = 2.7; color = 0x2563eb; }
+    else if (r < 0.45) { kind = 'moto'; len = 1.0; color = 0xf97316; }
+    const v = {
+      x: -9 + i * 7 + Math.random() * 2,
+      len, kind, color, violator: Math.random() < 0.22,
+      mesh: null, sirenMesh: null
+    };
+    v.mesh = buildVehicleMesh(v);
+    v.mesh.position.set(v.x, 0, -z);
+    group.add(v.mesh);
+    vehicles.push(v);
+  }
+
+  const sinkholes = [];
+  if (z > 4 && Math.random() < 0.28) {
+    const sx = Math.floor(Math.random() * 9) - 4;
+    const sMesh = makeBox(0.82, 0.06, 0.82, 0x94a3b8);
+    sMesh.position.set(sx, -0.02, -z);
+    group.add(sMesh);
+    sinkholes.push({ x: sx, phase: Math.random() * 5, open: false, mesh: sMesh });
+  }
+
+  scene.add(group);
+  return { z, kind: 'road', dir, speed, crosswalkX, signal, vehicles, sinkholes, group };
+}
+
+function ensureMap(maxZ) {
+  for (let z = -5; z <= maxZ; z++) {
+    if (!lanes.has(z)) {
+      const prev = lanes.get(z - 1);
+      const isRoad = (z > 3) && (prev && prev.kind === 'sidewalk' ? true : Math.random() < 0.68);
+      lanes.set(z, isRoad ? createRoad(z) : createSidewalk(z, z <= 3));
+    }
+  }
+  for (const [z, lane] of lanes.entries()) {
+    if (z < player.z - 12) {
+      scene.remove(lane.group);
+      lanes.delete(z);
+    }
+  }
+}
+
+function clearMap() {
+  for (const lane of lanes.values()) scene.remove(lane.group);
+  lanes.clear();
+  if (playerMesh) scene.remove(playerMesh);
+  if (player2Mesh) scene.remove(player2Mesh);
+  if (sidewalkMotoEvent) {
+    scene.remove(sidewalkMotoEvent.mesh);
+    scene.remove(sidewalkMotoEvent.warnMesh);
+    sidewalkMotoEvent = null;
+  }
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+function initPlayer(isDemo = false) {
+  clearMap();
+  const charDef = isTwoPlayer && !isDemo ? CHARACTERS[0] : CHARACTERS[selectedCharIdx];
+  player = {
+    x: isTwoPlayer && !isDemo ? -1 : 0, z: 0, visX: isTwoPlayer && !isDemo ? -1 : 0, visZ: 0,
+    maxZ: 0, totalSteps: 0, charDef, lastMoveTime: 0, jumpAnim: 0, fatigue: 0, rapidSteps: 0,
+    buffTimer: 0, helperCount: 0, obstacles: {}, startTime: performance.now(),
+    isDemo, demoTimer: 0, alive: true
+  };
+  playerMesh = buildCharacterMesh(charDef);
+  scene.add(playerMesh);
+
+  if (isTwoPlayer && !isDemo) {
+    const p2Char = CHARACTERS[selectedCharIdx === 0 ? 1 : selectedCharIdx];
+    player2 = {
+      x: 1, z: 0, visX: 1, visZ: 0, maxZ: 0, totalSteps: 0,
+      charDef: p2Char, lastMoveTime: 0, jumpAnim: 0, fatigue: 0, rapidSteps: 0,
+      buffTimer: 0, helperCount: 0, obstacles: {}, startTime: performance.now(),
+      isDemo: false, alive: true
+    };
+    player2Mesh = buildCharacterMesh(p2Char);
+    scene.add(player2Mesh);
+    document.getElementById('hud-p2-score').style.display = 'block';
+    document.getElementById('hud-p2-score').textContent = `${p2Char.emoji} P2: 0`;
+  } else {
+    player2 = null;
+    document.getElementById('hud-p2-score').style.display = 'none';
+  }
+
+  ensureMap(28);
+  motoEventCooldown = 8;
+  busMission = null;
+  document.getElementById('mission-banner').style.display = 'none';
+
+  camera.zoom = (!isTwoPlayer && charDef.id === 'child') ? 1.35 : charDef.zoom;
+  camera.updateProjectionMatrix();
+
+  document.getElementById('hud-score').textContent = '0';
+  document.getElementById('hud-top').textContent = 'TOP ' + getBest(charDef.id);
+  document.getElementById('hud-emoji').textContent = charDef.emoji;
+  document.getElementById('hud-name').textContent = isTwoPlayer ? `P1 ${charDef.name}` : charDef.name;
+  document.getElementById('extend-btn').style.display = (!isDemo && (charDef.id === 'elderly' || (player2 && player2.charDef.id === 'elderly'))) ? 'block' : 'none';
+  updateMiniBoard();
+}
+
+function updateMiniBoard() {
+  document.getElementById('mini-board-rows').innerHTML = CHARACTERS.map((c, idx) => `
+    <div class="mini-row ${idx === selectedCharIdx ? 'active' : ''}">
+      <span>${c.emoji} ${c.name}</span><span>${getBest(c.id)}점</span>
+    </div>
+  `).join('');
+}
+
+function renderCharSelector() {
+  const normalBest = Math.max(1, getBest('normal'));
+  document.getElementById('char-grid').innerHTML = CHARACTERS.map((c, i) => {
+    const best = getBest(c.id);
+    const rate = c.id === 'normal' ? '기준 100%' : `기준대비 ${Math.round((best / normalBest) * 100)}%`;
+    return `
+      <div class="char-card ${i === selectedCharIdx ? 'selected' : ''}" onclick="selectChar(${i})">
+        <span class="char-emoji">${c.emoji}</span>
+        <div class="char-title">${c.name}</div>
+        <div class="char-best">최고 ${best}점</div>
+        <div class="char-rate">${rate}</div>
+      </div>
+    `;
+  }).join('');
+  const cur = CHARACTERS[selectedCharIdx];
+  document.getElementById('prev-name').textContent = `${cur.emoji} ${cur.name}`;
+  document.getElementById('prev-desc').textContent = cur.desc;
+  document.getElementById('prev-stats').innerHTML = cur.pills.map(p => `<span class="stat-pill">${p}</span>`).join('');
+}
+
+window.selectChar = idx => {
+  selectedCharIdx = idx;
+  renderCharSelector();
+  if (gameState === 'title') initPlayer(true); // 타이틀 배경 3D 캐릭터 즉시 교체
+};
+
+function startGame(twoP = false) {
+  sound.init();
+  isTwoPlayer = twoP;
+  gameState = 'playing';
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  initPlayer(false);
+}
+
+function tryMove(dx, dz, p = player, q = inputQueue) {
+  if ((gameState !== 'playing' && !p.isDemo) || !p.alive) return;
+  const now = performance.now();
+  const c = p.charDef;
+  let delay = c.delay;
+
+  const curLane = lanes.get(p.z);
+  if (curLane && curLane.kind === 'sidewalk') {
+    const tile = curLane.tiles[p.x];
+    if (tile === 'broken') delay *= (c.id === 'wheelchair' ? 2.3 : 1.5);
+    else if (tile === 'puddle') delay *= 1.4;
+  }
+  if (p.buffTimer > 0) delay *= 0.72;
+  if (c.id === 'pregnant' && p.fatigue >= 80) {
+    delay *= 2.2;
+    if (!p.isDemo) showToast('😮‍💨 임산부 피로도 한계! 잠시 쉬어가세요');
+  }
+
+  if (now - p.lastMoveTime < delay) {
+    if (q.length < 2) q.push({ dx, dz });
+    return;
+  }
+
+  const nx = p.x + dx;
+  const nz = p.z + dz;
+  if (nx < PLAY_MIN_X || nx > PLAY_MAX_X || nz < p.maxZ - 4) return;
+  const nextLane = lanes.get(nz);
+  if (!nextLane) return;
+
+  if (nextLane.kind === 'sidewalk') {
+    const tile = nextLane.tiles[nx];
+    if (tile === 'kickboard' || tile === 'parked') {
+      sound.curbHit(); shake = 0.25;
+      p.obstacles[tile === 'kickboard' ? '방치된 킥보드' : '불법 주정차'] = (p.obstacles[tile === 'kickboard' ? '방치된 킥보드' : '불법 주정차'] || 0) + 1;
+      if (!p.isDemo) showToast(tile === 'kickboard' ? '🛴 전동 킥보드가 길을 막고 있습니다!' : '🚙 불법 주정차 차량입니다!');
+      return;
+    }
+    if (nextLane.hasCurb && dz > 0 && tile !== 'ramp' && c.id === 'wheelchair' && p.buffTimer <= 0) {
+      sound.curbHit(); shake = 0.35;
+      p.obstacles['5cm 보도블록 턱'] = (p.obstacles['5cm 보도블록 턱'] || 0) + 1;
+      if (!p.isDemo) showToast('🚫 5cm 턱! 노란색 경사로로 우회하세요!');
+      return;
+    }
+    if (tile === 'broken') p.obstacles['파손된 보도블록'] = (p.obstacles['파손된 보도블록'] || 0) + 1;
+    if (tile === 'puddle') p.obstacles['물웅덩이'] = (p.obstacles['물웅덩이'] || 0) + 1;
+  }
+
+  p.x = nx; p.z = nz;
+  p.lastMoveTime = now; p.jumpAnim = 1.0; p.totalSteps++;
+  if (dz > 0 && nz > p.maxZ) {
+    p.maxZ = nz;
+    ensureMap(Math.max(player.maxZ, player2 ? player2.maxZ : 0) + 28);
+    if (!p.isDemo) {
+      if (p === player) document.getElementById('hud-score').textContent = p.maxZ;
+      else document.getElementById('hud-p2-score').textContent = `${p.charDef.emoji} P2: ${p.maxZ}`;
+      sound.step(p.rapidSteps);
+    }
+  } else if (!p.isDemo) sound.step(0);
+
+  if (c.id === 'pregnant') {
+    p.rapidSteps++;
+    if (p.rapidSteps >= 2) p.fatigue = Math.min(100, p.fatigue + 34);
+  }
+  if (c.id === 'elderly' && nextLane.kind === 'sidewalk' && (nextLane.tiles[nx] === 'broken' || nextLane.tiles[nx] === 'puddle')) {
+    if (Math.random() < 0.45 && !p.isDemo) {
+      showToast('💦 미끄러짐! 발걸음이 휘청거립니다!');
+      shake = 0.35;
+    }
+  }
+
+  if (nextLane.kind === 'sidewalk' && nextLane.helper && !nextLane.helper.collected && nextLane.helper.x === nx) {
+    nextLane.helper.collected = true;
+    nextLane.helper.mesh.visible = false;
+    p.buffTimer = 3.2; p.helperCount++;
+    if (!p.isDemo) { sound.helper(); showToast('💚 친절한 행인 동행 버프! (3초간 턱 무시)'); }
+  }
+
+  if (nextLane.kind === 'sidewalk' && nextLane.busStopX === nx) {
+    nextLane.busStopX = null;
+    p.z += 6; p.maxZ = Math.max(p.maxZ, p.z);
+    ensureMap(p.maxZ + 28);
+    if (!p.isDemo) {
+      sound.helper();
+      if (p === player) document.getElementById('hud-score').textContent = p.maxZ;
+      else document.getElementById('hud-p2-score').textContent = `${p.charDef.emoji} P2: ${p.maxZ}`;
+      showToast('🚌 저상버스 탑승 보너스! +6칸 점프');
+    }
+  }
+}
+
+function gameOver(reason) {
+  if (player && player.isDemo) { initPlayer(true); return; }
+  if (gameState !== 'playing') return;
+  gameState = 'gameover';
+
+  document.getElementById('hud').style.display = 'none';
+  const resScreen = document.getElementById('result-screen');
+  resScreen.style.display = 'flex';
+  resScreen.style.zIndex = '999';
+
+  try {
+    if (reason.includes('싱크홀')) sound.fall(); else sound.crash();
+    shake = 0.6;
+
+    const score = player.maxZ;
+    saveBest(player.charDef.id, score);
+    const normalBest = Math.max(1, getBest('normal'));
+    const rate = Math.min(100, Math.round((score / normalBest) * 100));
+    const elapsed = ((performance.now() - player.startTime) / 1000).toFixed(1);
+    const detour = Math.max(0, player.totalSteps - score);
+
+    document.getElementById('res-reason').textContent = reason;
+    document.getElementById('res-score').textContent = score + '점';
+    document.getElementById('res-best').textContent = `최고 기록: ${getBest(player.charDef.id)}점 | 소요 시간: ${elapsed}초`;
+    document.getElementById('res-rate-text').textContent = `일반인 최고 기록(${normalBest}점) 대비 달성률: ${rate}%`;
+    document.getElementById('res-bar').style.width = rate + '%';
+    document.getElementById('res-detour').textContent = `+${detour}칸`;
+    document.getElementById('res-helper').textContent = `${player.helperCount}회`;
+    const obsEntries = Object.entries(player.obstacles).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    document.getElementById('res-obstacles').textContent =
+      obsEntries.length ? '방해받은 장애물: ' + obsEntries.map(([k, v]) => `${k} ${v}회`).join(', ') : '방해받은 장애물: 없음';
+  } catch (e) {
+    console.error('Report render error:', e);
+  }
+}
+
+// 입력 이벤트
+window.addEventListener('keydown', e => {
+  if ((gameState === 'title' || gameState === 'gameover') && (e.code === 'Space' || e.code === 'Enter')) {
+    e.preventDefault(); startGame(isTwoPlayer); return;
+  }
+  if (gameState !== 'playing') return;
+  if (isTwoPlayer && player2) {
+    if (e.code === 'KeyW') tryMove(0, 1, player, inputQueue);
+    else if (e.code === 'KeyS') tryMove(0, -1, player, inputQueue);
+    else if (e.code === 'KeyA') tryMove(-1, 0, player, inputQueue);
+    else if (e.code === 'KeyD') tryMove(1, 0, player, inputQueue);
+    else if (e.code === 'ArrowUp') tryMove(0, 1, player2, inputQueue2);
+    else if (e.code === 'ArrowDown') tryMove(0, -1, player2, inputQueue2);
+    else if (e.code === 'ArrowLeft') tryMove(-1, 0, player2, inputQueue2);
+    else if (e.code === 'ArrowRight') tryMove(1, 0, player2, inputQueue2);
+    else if (e.code === 'KeyE') extendCrosswalkSignal();
+  } else {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') tryMove(0, 1);
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') tryMove(0, -1);
+    else if (e.code === 'ArrowLeft' || e.code === 'KeyA') tryMove(-1, 0);
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') tryMove(1, 0);
+    else if (e.code === 'KeyE') extendCrosswalkSignal();
+  }
+});
+
+document.querySelectorAll('.dpad-btn').forEach(btn => {
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const d = btn.dataset.dir;
+    if (d === 'up') tryMove(0, 1); if (d === 'down') tryMove(0, -1);
+    if (d === 'left') tryMove(-1, 0); if (d === 'right') tryMove(1, 0);
+  });
+});
+
+function extendCrosswalkSignal() {
+  if (gameState !== 'playing' || player.charDef.id !== 'elderly') return;
+  for (let z = player.z; z <= player.z + 4; z++) {
+    const lane = lanes.get(z);
+    if (lane && lane.signal) { lane.signal.state = 'green'; lane.signal.timer = 5.0; }
+  }
+  sound.helper(); showToast('🔊 보행 신호가 5초 연장되었습니다!');
+}
+
+document.getElementById('btn-start').onclick = () => startGame(false);
+document.getElementById('btn-start-2p').onclick = () => startGame(true);
+document.getElementById('btn-retry').onclick = () => startGame(isTwoPlayer);
+document.getElementById('btn-change').onclick = () => {
+  gameState = 'title';
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('title-screen').style.display = 'flex';
+  renderCharSelector(); initPlayer(true);
+};
+document.getElementById('btn-mute').onclick = () => {
+  sound.muted = !sound.muted;
+  document.getElementById('btn-mute').textContent = sound.muted ? '🔇' : '🔊';
+};
+document.getElementById('extend-btn').onclick = extendCrosswalkSignal;
+
+// 메인 루프
+function animate(ts) {
+  requestAnimationFrame(animate);
+  try {
+    const dt = Math.min(0.05, (ts - lastTime) / 1000);
+    lastTime = ts;
+    if (!player) return;
+    if (gameState === 'gameover') {
+      renderer.render(scene, camera);
+      return;
+    }
+
+  if (inputQueue.length > 0 && gameState === 'playing') {
+    const n = inputQueue.shift(); tryMove(n.dx, n.dz, player, inputQueue);
+  }
+  if (isTwoPlayer && player2 && inputQueue2.length > 0 && gameState === 'playing') {
+    const n2 = inputQueue2.shift(); tryMove(n2.dx, n2.dz, player2, inputQueue2);
+  }
+  if (player.isDemo) {
+    player.demoTimer += dt;
+    if (player.demoTimer > 0.35) {
+      player.demoTimer = 0;
+      tryMove(Math.random() < 0.25 ? (Math.random() < 0.5 ? -1 : 1) : 0, 1);
+    }
+  }
+
+  player.visX += (player.x - player.visX) * Math.min(1, dt * 18);
+  player.visZ += (player.z - player.visZ) * Math.min(1, dt * 18);
+  player.jumpAnim = Math.max(0, player.jumpAnim - dt * 6);
+  shake = Math.max(0, shake - dt * 2.5);
+
+  const jumpY = Math.sin(player.jumpAnim * Math.PI) * 0.65;
+  const curL = lanes.get(Math.round(player.visZ));
+  const baseH = (curL && curL.kind === 'sidewalk') ? (curL.hasCurb ? 0.14 : 0) : 0;
+  playerMesh.position.set(player.visX, baseH + jumpY, -player.visZ);
+
+  let focusX = player.visX, focusZ = player.visZ;
+  if (isTwoPlayer && player2) {
+    player2.visX += (player2.x - player2.visX) * Math.min(1, dt * 18);
+    player2.visZ += (player2.z - player2.visZ) * Math.min(1, dt * 18);
+    player2.jumpAnim = Math.max(0, player2.jumpAnim - dt * 6);
+    const j2 = Math.sin(player2.jumpAnim * Math.PI) * 0.65;
+    const curL2 = lanes.get(Math.round(player2.visZ));
+    const baseH2 = (curL2 && curL2.kind === 'sidewalk') ? (curL2.hasCurb ? 0.14 : 0) : 0;
+    player2Mesh.position.set(player2.visX, baseH2 + j2, -player2.visZ);
+    focusX = (player.visX + player2.visX) * 0.5;
+    focusZ = Math.max(player.visZ, player2.visZ) - 1;
+  }
+
+  // 카메라 & 조명 추적
+  const sx = (Math.random() - 0.5) * shake;
+  camera.position.set(focusX + 14 + sx, 18, -focusZ + 14);
+  camera.lookAt(focusX, 0, -focusZ - 1.5);
+  dirLight.position.set(focusX + 15, 28, -focusZ + 12);
+  dirLight.target.position.set(focusX, 0, -focusZ);
+
+  // 동적 도시 이벤트: 배달 오토바이 인도 난입
+  if (gameState === 'playing') {
+    motoEventCooldown -= dt;
+    if (motoEventCooldown <= 0 && !sidewalkMotoEvent) {
+      motoEventCooldown = 12 + Math.random() * 6;
+      const targetZ = Math.round(focusZ) + 2;
+      const lane = lanes.get(targetZ);
+      if (lane && lane.kind === 'sidewalk') {
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const warnMesh = makeBox(15, 0.05, 0.9, 0xef4444);
+        warnMesh.position.set(0, 0.22, -targetZ);
+        scene.add(warnMesh);
+        const motoMesh = buildVehicleMesh({ kind: 'moto', len: 1.0, color: 0xf97316, violator: true });
+        motoMesh.position.set(dir > 0 ? -12 : 12, 0.2, -targetZ);
+        scene.add(motoMesh);
+        sidewalkMotoEvent = { z: targetZ, x: dir > 0 ? -12 : 12, dir, timer: 1.2, mesh: motoMesh, warnMesh };
+        showToast('⚠️ 인도 위 배달 오토바이 난입 주의!');
+      }
+    }
+    if (sidewalkMotoEvent) {
+      if (sidewalkMotoEvent.timer > 0) {
+        sidewalkMotoEvent.timer -= dt;
+      } else {
+        sidewalkMotoEvent.x += sidewalkMotoEvent.dir * 9.5 * dt;
+        sidewalkMotoEvent.mesh.position.x = sidewalkMotoEvent.x;
+        if (Math.round(player.z) === sidewalkMotoEvent.z && Math.abs(player.visX - sidewalkMotoEvent.x) < 0.85) gameOver('인도 난입 오토바이 충돌!');
+        if (player2 && Math.round(player2.z) === sidewalkMotoEvent.z && Math.abs(player2.visX - sidewalkMotoEvent.x) < 0.85) gameOver('P2 인도 난입 오토바이 충돌!');
+        if (Math.abs(sidewalkMotoEvent.x) > 13) {
+          scene.remove(sidewalkMotoEvent.mesh);
+          scene.remove(sidewalkMotoEvent.warnMesh);
+          sidewalkMotoEvent = null;
+        }
+      }
+    }
+  }
+
+  if (player.buffTimer > 0) player.buffTimer = Math.max(0, player.buffTimer - dt);
+  if (player.charDef.id === 'pregnant') {
+    player.fatigue = Math.max(0, player.fatigue - dt * 14);
+    if (performance.now() - player.lastMoveTime > 450) player.rapidSteps = 0;
+  }
+
+  const meter = document.getElementById('hud-meter');
+  if (player.buffTimer > 0) { meter.style.width = (player.buffTimer / 3.2 * 100) + '%'; meter.style.background = '#4ade80'; }
+  else if (player.charDef.id === 'pregnant') { meter.style.width = player.fatigue + '%'; meter.style.background = '#f472b6'; }
+  else meter.style.width = '0%';
+
+  for (const [z, lane] of lanes.entries()) {
+    if (lane.kind !== 'road') continue;
+    if (lane.signal) {
+      lane.signal.timer -= dt;
+      if (lane.signal.timer <= 0) {
+        lane.signal.state = lane.signal.state === 'green' ? 'red' : 'green';
+        lane.signal.timer = lane.signal.state === 'green' ? 4.2 : 3.2;
+        lane.signal.lightMesh.material.color.setHex(lane.signal.state === 'green' ? 0x22c55e : 0xef4444);
+      }
+    }
+    lane.sinkholes.forEach(s => {
+      s.phase = (s.phase + dt) % 6;
+      s.open = s.phase > 3.6;
+      s.mesh.material.color.setHex(s.open ? 0x090d16 : 0x94a3b8);
+      if (Math.round(player.z) === z && Math.round(player.x) === s.x && s.open) gameOver('도로 싱크홀 추락!');
+    });
+    lane.vehicles.forEach(v => {
+      let stopped = false;
+      if (lane.signal && lane.signal.state === 'green' && !v.violator && lane.crosswalkX !== null) {
+        const dist = lane.dir > 0 ? (lane.crosswalkX - (v.x + v.len * 0.5)) : (v.x - v.len * 0.5 - lane.crosswalkX);
+        if (dist > 0 && dist < 1.3) stopped = true;
+      }
+      if (!stopped) v.x += lane.speed * dt;
+      if (v.x > 14) v.x = -14;
+      if (v.x < -14) v.x = 14;
+      v.mesh.position.x = v.x;
+      if (v.sirenMesh) v.sirenMesh.material.color.setHex(Math.floor(ts / 150) % 2 === 0 ? 0xef4444 : 0x3b82f6);
+      if (Math.round(player.z) === z && Math.abs(player.visX - v.x) < v.len * 0.5 + 0.35) {
+        gameOver(v.violator ? '신호위반 차량 충돌!' : '차량 충돌!');
+      }
+      if (player2 && Math.round(player2.z) === z && Math.abs(player2.visX - v.x) < v.len * 0.5 + 0.35) {
+        gameOver(v.violator ? 'P2 신호위반 차량 충돌!' : 'P2 차량 충돌!');
+      }
+    });
+  }
+    renderer.render(scene, camera);
+  } catch (err) {
+    console.error('Game loop error:', err);
+  }
+}
+
+renderCharSelector();
+initPlayer(true);
+requestAnimationFrame(animate);
+
+</script>
+</body>
+</html>

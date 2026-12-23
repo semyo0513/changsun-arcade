@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>창순기획 오락실</title>
+<meta name="description" content="로그인 없이 바로 즐기는 웹 게임 모음">
+<meta name="theme-color" content="#101a3c">
+<style>
+/* ===== 색과 기본값 ===== */
+:root{
+  --ink:#101a3c; --paper:#fdfbf4; --soft:#d5daee;
+  --red:#e5383b; --red-deep:#8f1719; --yellow:#ffc933; --blue:#2f7cf6; --green:#1f9d61;
+  --gap:clamp(18px,4vw,56px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--paper);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+
+/* ===== 홈 ===== */
+#home{position:relative;isolation:isolate;min-height:100dvh;display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden}
+#scene{position:absolute;inset:0;z-index:-1}
+#scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s}
+#scene img.on{opacity:1}
+#scene::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(16,26,60,.84),rgba(16,26,60,.3) 42%,rgba(16,26,60,0) 55%),
+             linear-gradient(35deg,rgba(16,26,60,.97) 12%,rgba(16,26,60,.78) 38%,rgba(16,26,60,0) 72%)}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px var(--gap) 10px}
+.brand{display:flex;align-items:center;gap:14px;margin:0;font-size:17px;font-weight:700}
+.brand svg{height:42px;width:auto;fill:var(--yellow);display:block}
+.tools{display:flex;align-items:center;gap:14px;font-size:15px}
+#padState{display:inline-flex;align-items:center;gap:8px}
+#padState svg{width:26px;fill:currentColor}
+.plain{min-height:44px;padding:0 16px;border:2px solid rgba(253,251,244,.65);border-radius:10px;background:rgba(16,26,60,.55);font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.plain:hover{background:var(--paper);color:var(--ink)}
+
+#shelf{display:flex;align-items:flex-start;gap:16px;list-style:none;margin:0;padding:14px var(--gap) 18px;overflow-x:auto;scrollbar-width:none;scroll-padding:0 var(--gap);min-height:216px}
+#shelf::-webkit-scrollbar{display:none}
+.tile{display:block;flex:none;width:118px;height:118px;padding:0;border:0;border-radius:16px;overflow:hidden;background:#26346b;transition:width .2s,height .2s;position:relative}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile span{position:absolute;inset:0;display:grid;place-items:center;padding:8px;font-weight:700;text-align:center}
+.tile[aria-current=true]{width:178px;height:178px;box-shadow:0 0 0 4px var(--ink),0 0 0 8px var(--paper)}
+.tile:focus-visible{outline:none}
+.tile[aria-current=true]:focus-visible{box-shadow:0 0 0 4px var(--ink),0 0 0 9px var(--yellow)}
+
+#info{align-self:end;padding:12px var(--gap) 30px;max-width:780px}
+#info h2{margin:0 0 10px;font-size:clamp(34px,6vw,68px);line-height:1.12;font-weight:800;letter-spacing:-.03em}
+#info p{margin:0 0 8px;font-size:clamp(16px,1.6vw,19px);line-height:1.6;max-width:34em}
+#info .meta{color:var(--soft);font-size:15px}
+.actions{display:flex;align-items:center;gap:18px;margin-top:22px;flex-wrap:wrap}
+/* 오락기 버튼 */
+.push{border:0;border-radius:999px;min-height:68px;padding:0 42px;background:var(--red);color:#fff;font-size:23px;font-weight:800;
+  box-shadow:inset 0 5px 0 rgba(255,255,255,.28),0 9px 0 var(--red-deep);transition:transform .08s,box-shadow .08s;text-decoration:none;display:inline-flex;align-items:center}
+.push:hover{background:#ee474a}
+.push:active{transform:translateY(7px);box-shadow:inset 0 3px 0 rgba(255,255,255,.2),0 2px 0 var(--red-deep)}
+
+#notice{align-self:center;padding:24px var(--gap);max-width:680px}
+#notice h2{margin:0 0 10px;font-size:30px}
+#notice p{margin:0 0 20px;font-size:17px;line-height:1.6}
+
+footer{display:flex;justify-content:space-between;align-items:center;gap:10px 24px;flex-wrap:wrap;padding:12px var(--gap) max(14px,env(safe-area-inset-bottom));background:rgba(16,26,60,.88);font-size:14px;color:var(--soft)}
+.hints{display:flex;gap:18px;flex-wrap:wrap}
+.hints span{display:inline-flex;align-items:center;gap:7px}
+kbd{font:inherit;font-weight:700;font-size:13px;min-width:26px;height:26px;padding:0 7px;border-radius:6px;background:var(--paper);color:var(--ink);display:inline-grid;place-items:center}
+kbd.a,kbd.b{border-radius:50%;color:#fff;padding:0}
+kbd.a{background:#17784a} kbd.b{background:#c92c2f}
+.touch .hints{display:none}
+
+/* ===== 플레이 ===== */
+#play{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr;background:#000}
+#bar{display:flex;align-items:center;gap:10px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));background:var(--ink)}
+#bar h2{flex:1;min-width:0;margin:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bar .plain{padding:0 14px;font-size:15px;white-space:nowrap}
+#stage{position:relative;min-height:0}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#stageMsg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;font-size:18px;line-height:1.6;background:var(--ink)}
+#stageMsg p{margin:0}
+
+/* ===== 창 ===== */
+dialog{border:0;border-radius:20px;padding:28px;background:var(--paper);color:var(--ink);color-scheme:light;max-width:min(94vw,640px);max-height:96dvh;overflow:auto}
+dialog::backdrop{background:rgba(8,13,32,.78)}
+dialog h2{margin:0 0 8px;font-size:26px;line-height:1.3}
+dialog p{margin:0;font-size:16px;line-height:1.6}
+dialog .row{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+dialog .plain{border-color:var(--ink);background:transparent;font-weight:700}
+dialog .plain:hover,dialog .plain.main{background:var(--ink);color:var(--paper)}
+dialog :focus-visible{outline-color:var(--blue)}
+#qrBox{text-align:center}
+#qrBox .row{justify-content:center}
+#qrBox svg{display:block;width:min(100%,58dvh);margin:12px auto;background:#fff}
+#qrUrl{word-break:break-all;font-size:15px}
+#qrNote{margin-top:8px;color:#8a3b00;font-size:15px}
+
+@media (max-width:640px){
+  header{padding-top:14px}
+  .brand svg{height:32px} .brand{font-size:14px;gap:10px}
+  #padState b{display:none}
+  .tile{width:92px;height:92px} .tile[aria-current=true]{width:134px;height:134px}
+  #shelf{min-height:170px;gap:13px}
+  #info{padding-bottom:26px}
+  .push{min-height:62px;padding:0 34px;font-size:21px}
+}
+@media (max-height:560px){
+  #home{overflow:auto}
+  .tile{width:76px;height:76px}.tile[aria-current=true]{width:96px;height:96px}
+  #shelf{min-height:128px} header{padding-top:8px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<main id="home">
+  <div id="scene" aria-hidden="true"><img alt=""><img alt=""></div>
+  <header>
+    <h1 class="brand"><span>창순기획</span><svg id="logo" role="img" aria-label="오락실"></svg></h1>
+    <div class="tools">
+      <span id="padState" hidden><svg viewBox="0 0 24 16" aria-hidden="true"><path fill-rule="evenodd" d="M7 1h10c4 0 6 4 6 9 0 3-1 5-3 5s-3-4-5-4H9c-2 0-3 4-5 4s-3-2-3-5c0-5 2-9 6-9Zm-1 3v2H4v2h2v2h2V8h2V6H8V4H6Zm11 0a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 17 4Zm-2 3.4a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Z"/></svg><b>패드 연결됨</b></span>
+      <button class="plain" data-full>전체 화면</button>
+    </div>
+  </header>
+  <ul id="shelf" aria-label="게임 목록"></ul>
+  <section id="info" aria-live="polite" hidden>
+    <h2 id="gTitle"></h2>
+    <p id="gDesc"></p>
+    <p class="meta" id="gMeta"></p>
+    <div class="actions">
+      <button class="push" id="btnPlay">시작하기</button>
+      <button class="plain" id="btnQr">QR 코드</button>
+    </div>
+  </section>
+  <section id="notice" role="status"><h2>게임을 불러오는 중</h2></section>
+  <footer>
+    <div class="hints" id="hints"></div>
+    <div>ⓒ 2026. 창순기획 Co. All rights reserved.</div>
+  </footer>
+</main>
+
+<section id="play" hidden aria-label="게임 실행">
+  <div id="bar">
+    <button class="plain" id="btnExit">나가기</button>
+    <h2 id="pTitle"></h2>
+    <a class="plain" id="pNewTab" target="_blank" rel="noopener noreferrer" hidden>새 탭에서 열기</a>
+    <button class="plain" data-full>전체 화면</button>
+  </div>
+  <div id="stage"><div id="stageMsg" role="status"></div></div>
+</section>
+
+<dialog id="qrBox" aria-labelledby="qrTitle">
+  <h2 id="qrTitle"></h2>
+  <p>휴대전화 카메라로 찍으면 바로 시작합니다.</p>
+  <div id="qrImg"></div>
+  <p id="qrUrl"></p>
+  <p id="qrNote" hidden>지금은 이 컴퓨터에서만 열리는 주소입니다. 인터넷에 올린 뒤의 QR을 사용하세요.</p>
+  <div class="row"><button class="plain" id="btnCopy">주소 복사</button><button class="plain main" data-close autofocus>닫기</button></div>
+</dialog>
+
+<dialog id="exitBox" aria-labelledby="exitTitle">
+  <h2 id="exitTitle">게임에서 나갈까요?</h2>
+  <p>지금 하던 판은 저장되지 않습니다.</p>
+  <div class="row"><button class="plain main" data-close autofocus>계속하기</button><button class="plain" id="btnExitOk">나가기</button></div>
+</dialog>
+
+<script>
+'use strict';
+/* ===== 설정: 바꿀 값은 여기 한 곳 ===== */
+const CONFIG = {
+  GAMES_URL: 'games.json',   // 공개 게임 목록
+  GAME_DIR: 'games/',        // 게임 본문(.txt)이 있는 폴더
+  SITE_URL: ''               // QR에 쓸 주소. 비워 두면 현재 주소를 사용
+};
+
+const $ = id => document.getElementById(id);
+const home = $('home'), play = $('play'), shelf = $('shelf'), stage = $('stage'), stageMsg = $('stageMsg');
+const state = { games: [], index: 0, frame: null, run: 0, input: '' };
+
+/* ===== 로고: 점 글씨 '오락실' ===== */
+(function drawLogo() {
+  const L = [
+    ['...#####...','..#.....#..','..#.....#..','..#.....#..','...#####...','.....#.....','.....#.....','.....#.....','.....#.....','###########','...........'],
+    ['.#####..#..','.....#..#..','.#####..###','.#......#..','.#####..#..','........#..','...........','..#######..','........#..','........#..','........#..'],
+    ['...#.....#.','...#.....#.','..#.#....#.','.#...#...#.','.#...#...#.','...........','..########.','.........#.','..########.','..#........','..########.']
+  ];
+  let d = '';
+  L.forEach((g, n) => g.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') d += `M${n * 12 + x} ${y}h1.03v1.03h-1.03z`; })));
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', d);
+  $('logo').setAttribute('viewBox', '0 0 35 11');
+  $('logo').append(p);
+})();
+
+/* ===== 목록 불러오기와 검사 ===== */
+const safeHttps = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
+const safeCover = u => /^covers\/[\w.-]+$/.test(u || '') ? u : safeHttps(u);
+function cleanGame(g) {
+  if (!g || g.hidden || !/^[\w-]{1,64}$/.test(g.id || '') || !g.title) return null;
+  const type = g.type === 'link' ? 'link' : 'html';
+  const url = type === 'link' ? safeHttps(g.url) : '';
+  if (type === 'link' && !url) return null;
+  return { id: g.id, title: String(g.title), desc: String(g.desc || ''), author: String(g.author || ''), type, url,
+    openMode: g.openMode === 'tab' ? 'tab' : 'embed', cover: safeCover(g.cover),
+    controls: Array.isArray(g.controls) ? g.controls : [], updatedAt: String(g.updatedAt || '') };
+}
+function notice(title, text, retry) {
+  const n = $('notice'); n.replaceChildren(); n.hidden = false; $('info').hidden = true;
+  const h = document.createElement('h2'); h.textContent = title; n.append(h);
+  if (text) { const p = document.createElement('p'); p.textContent = text; n.append(p); }
+  if (retry) { const b = document.createElement('button'); b.className = 'plain'; b.textContent = '다시 불러오기'; b.onclick = load; n.append(b); }
+}
+async function load() {
+  notice('게임을 불러오는 중');
+  if (location.protocol === 'file:') return notice('인터넷 주소로 열어야 합니다', '이 화면은 파일을 두 번 눌러 여는 방식으로는 게임을 불러올 수 없습니다. 배포된 주소로 접속하세요.');
+  try {
+    const r = await fetch(CONFIG.GAMES_URL, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.status);
+    const seen = new Set();
+    state.games = ((await r.json()).games || []).map(cleanGame).filter(g => g && !seen.has(g.id) && seen.add(g.id));
+  } catch (e) {
+    console.warn('목록 불러오기 실패', e);
+    return notice('게임 목록을 불러오지 못했습니다', '인터넷 연결을 확인한 뒤 다시 불러오세요.', true);
+  }
+  if (!state.games.length) { shelf.replaceChildren(); return notice('아직 공개된 게임이 없습니다', '게임이 올라오면 이곳에 나타납니다.'); }
+  $('notice').hidden = true; $('info').hidden = false;
+  drawShelf(); select(0); route();
+  if (play.hidden) tiles()[0].focus({ preventScroll: true });
+}
+
+/* ===== 홈 화면 ===== */
+const tiles = () => [...shelf.querySelectorAll('.tile')];
+function drawShelf() {
+  shelf.replaceChildren(...state.games.map((g, i) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.className = 'tile'; b.setAttribute('aria-label', g.title);
+    const name = () => { const s = document.createElement('span'); s.textContent = g.title; b.replaceChildren(s); };
+    if (g.cover) {
+      const im = document.createElement('img'); im.alt = ''; im.src = g.cover; im.onerror = name; b.append(im);
+    } else name();
+    // 처음 누르면 고르고, 고른 게임을 다시 누르면 시작한다
+    b.addEventListener('pointerdown', () => { b.dataset.was = String(state.index === i); });
+    b.addEventListener('click', e => {
+      const byKey = e.detail === 0;
+      if (byKey || b.dataset.was === 'true') openGame(g.id); else select(i);
+    });
+    b.addEventListener('focus', () => select(i));
+    li.append(b); return li;
+  }));
+}
+function select(i) {
+  const g = state.games[i]; if (!g) return;
+  state.index = i;
+  tiles().forEach((t, n) => { t.setAttribute('aria-current', n === i); t.tabIndex = n === i ? 0 : -1; });
+  const t = tiles()[i], left = t.parentNode.offsetLeft - shelf.offsetLeft;
+  const smooth = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
+  shelf.scrollTo({ left: left - shelf.clientWidth / 3, behavior: smooth });
+  $('gTitle').textContent = g.title;
+  $('gDesc').textContent = g.desc;
+  const names = { keyboard: '키보드', touch: '터치', gamepad: '게임패드', mouse: '마우스' };
+  const how = g.controls.map(c => names[c]).filter(Boolean).join(', ');
+  $('gMeta').textContent = [g.author && `만든 사람 ${g.author}`, how && `조작 ${how}`].filter(Boolean).join('  |  ');
+  paint(g.cover);
+}
+function paint(src) {
+  const [a, b] = $('scene').children, now = a.classList.contains('on') ? a : b, next = now === a ? b : a;
+  if ((now.classList.contains('on') && now.getAttribute('src') === (src || null))) { next.classList.remove('on'); return; }
+  if (!src) { a.classList.remove('on'); b.classList.remove('on'); return; }
+  next.onload = () => {
+    if (state.games[state.index].cover !== src) return;
+    next.classList.add('on'); now.classList.remove('on');
+  };
+  next.src = src;
+}
+
+/* ===== 게임 실행 ===== */
+// 격리된 창에서는 localStorage·쿠키 접근이 오류를 내므로 임시 저장소로 바꿔 끼운다.
+// Esc는 게임이 쓰지 않을 때만 오락실로 전달한다.
+const SHIM = `<script>(function(){
+function mk(){var m=new Map(),api={getItem:function(k){k=String(k);return m.has(k)?m.get(k):null},setItem:function(k,v){m.set(String(k),String(v))},
+removeItem:function(k){m.delete(String(k))},clear:function(){m.clear()},key:function(i){return Array.from(m.keys())[i]||null}};
+return new Proxy(api,{get:function(t,k){return k==='length'?m.size:k in t?t[k]:m.has(k)?m.get(k):undefined},
+set:function(t,k,v){m.set(String(k),String(v));return true},deleteProperty:function(t,k){m.delete(k);return true},
+has:function(t,k){return k in t||m.has(k)},ownKeys:function(){return Array.from(m.keys())},
+getOwnPropertyDescriptor:function(t,k){return m.has(k)?{value:m.get(k),writable:true,enumerable:true,configurable:true}:undefined}})}
+['localStorage','sessionStorage'].forEach(function(n){try{Object.defineProperty(window,n,{value:mk(),configurable:true})}catch(e){}});
+try{var c='';Object.defineProperty(document,'cookie',{get:function(){return c},set:function(){},configurable:true})}catch(e){}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented)parent.postMessage({type:'arcade-exit'},'*')});
+})();<\/script>`;
+function withShim(html) {
+  html = html.replace(/^\uFEFF/, '');
+  const m = html.match(/^\s*(?:<!--[\s\S]*?-->\s*)*<!doctype[^>]*>/i);
+  return m ? m[0] + SHIM + html.slice(m[0].length) : '<!DOCTYPE html>' + SHIM + html;
+}
+
+const siteUrl = () => CONFIG.SITE_URL || location.origin + location.pathname.replace(/index\.html$/, '');
+const gameUrl = g => `${siteUrl()}#play=${g.id}`;
+function openGame(id) { location.hash = 'play=' + id; }
+function exitGame() {
+  // 주소를 바꿔 끼워, 뒤로 가기를 눌러도 끝낸 게임이 다시 열리지 않게 한다
+  history.replaceState(null, '', location.pathname + location.search);
+  route();
+}
+function route() {
+  if (!state.games.length) return;
+  const m = location.hash.match(/^#play=([\w-]+)$/);
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  if (!m) return showHome();
+  const i = state.games.findIndex(g => g.id === m[1]);
+  play.hidden = false; home.hidden = true;
+  if (i < 0) {
+    stopFrame(); $('pTitle').textContent = ''; $('pNewTab').hidden = true;
+    return stageText('이 게임은 지금 공개되어 있지 않습니다.', '게임 목록 보기', exitGame);
+  }
+  select(i); runGame(state.games[i]);
+}
+function showHome() {
+  const was = !play.hidden;
+  stopFrame(); play.hidden = true; home.hidden = false; document.title = '창순기획 오락실';
+  if (was) { select(state.index); tiles()[state.index].focus({ preventScroll: true }); }
+}
+function stopFrame() { state.run++; if (state.frame) { state.frame.remove(); state.frame = null; } }
+function stageText(text, label, action) {
+  stageMsg.hidden = false; stageMsg.replaceChildren();
+  const p = document.createElement('p'); p.textContent = text; stageMsg.append(p);
+  if (!label) return;
+  const b = document.createElement(typeof action === 'string' ? 'a' : 'button');
+  b.className = 'push'; b.textContent = label;
+  if (typeof action === 'string') { b.href = action; b.target = '_blank'; b.rel = 'noopener noreferrer'; } else b.onclick = action;
+  stageMsg.append(b); b.focus();
+}
+async function runGame(g) {
+  stopFrame(); const run = state.run;
+  document.title = `${g.title} - 창순기획 오락실`;
+  $('pTitle').textContent = g.title;
+  const link = $('pNewTab'); link.hidden = g.type !== 'link'; if (g.url) link.href = g.url; else link.removeAttribute('href');
+  if (g.type === 'link' && g.openMode === 'tab') return stageText('이 게임은 새 탭에서 열립니다.', '새 탭에서 열기', g.url);
+  stageText('게임을 준비하는 중');
+
+  const f = document.createElement('iframe');
+  f.title = g.title;
+  f.allow = 'gamepad *; autoplay *; fullscreen *';
+  // allow-same-origin을 업로드 게임에 넣지 말 것: 오락실의 로그인 정보에 접근할 수 있게 된다.
+  let sandbox = 'allow-scripts allow-modals allow-pointer-lock';
+  if (g.type === 'link') {
+    if (new URL(g.url).origin !== location.origin) sandbox += ' allow-same-origin allow-forms';
+    f.setAttribute('sandbox', sandbox); f.referrerPolicy = 'no-referrer'; f.src = g.url;
+  } else {
+    let html;
+    try {
+      const r = await fetch(`${CONFIG.GAME_DIR}${g.id}.txt?v=${encodeURIComponent(g.updatedAt)}`);
+      if (!r.ok) throw new Error(r.status);
+      html = await r.text();
+    } catch (e) {
+      if (run !== state.run) return;
+      console.warn('게임 불러오기 실패', e);
+      return stageText('게임을 불러오지 못했습니다. 인터넷 연결을 확인하세요.', '다시 불러오기', () => runGame(g));
+    }
+    if (run !== state.run) return; // 불러오는 사이에 나갔다
+    f.setAttribute('sandbox', sandbox); f.srcdoc = withShim(html);
+  }
+  f.addEventListener('load', () => { if (run === state.run) { stageMsg.hidden = true; if (!document.querySelector('dialog[open]')) f.focus(); } });
+  state.frame = f; stage.append(f);
+  stage.append(stageMsg); // 준비 문구를 게임 위에 두었다가 다 열리면 치운다
+}
+function askExit() { if (!play.hidden && !$('exitBox').open) { if (state.frame) $('exitBox').showModal(); else exitGame(); } }
+
+addEventListener('message', e => {
+  if (!state.frame || e.source !== state.frame.contentWindow || !e.data) return;
+  if (e.data.type === 'arcade-exit') askExit();
+  // 2단계: 'arcade-score'를 받아 랭킹에 올린다
+});
+addEventListener('hashchange', route);
+$('btnPlay').onclick = () => openGame(state.games[state.index].id);
+$('btnExit').onclick = askExit;
+$('btnExitOk').onclick = exitGame;
+$('exitBox').addEventListener('close', () => { if (state.frame) state.frame.focus(); });
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+/* ===== 전체 화면 ===== */
+const fullButtons = document.querySelectorAll('[data-full]');
+fullButtons.forEach(b => {
+  if (!document.fullscreenEnabled) { b.hidden = true; return; } // 아이폰 등 지원하지 않는 기기
+  b.onclick = async () => {
+    try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch (e) { console.warn(e); }
+    if (state.frame) state.frame.focus();
+  };
+});
+document.addEventListener('fullscreenchange', () => fullButtons.forEach(b => { b.textContent = document.fullscreenElement ? '전체 화면 끝내기' : '전체 화면'; }));
+
+/* ===== QR ===== */
+// 바이트 방식, 오류 복원 M, 버전 1~10(213바이트까지)
+function qrMatrix(text) {
+  const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLK = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  const bytes = [...new TextEncoder().encode(text)];
+  const raw = v => { let r = (16 * v + 128) * v + 64; if (v > 1) { const a = Math.floor(v / 7) + 2; r -= (25 * a - 10) * a - 55; if (v > 6) r -= 36; } return r; };
+  let v = 1, cap;
+  for (; v <= 10; v++) { cap = (raw(v) >> 3) - ECC[v] * BLK[v]; if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= cap * 8) break; }
+  if (v > 10) throw new Error('주소가 너무 깁니다');
+  const bits = [], put = (n, len) => { for (let i = len - 1; i >= 0; i--) bits.push(n >> i & 1); };
+  put(4, 4); put(bytes.length, v < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+  put(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+  for (let p = 0xEC; bits.length < cap * 8; p ^= 0xEC ^ 0x11) put(p, 8);
+  const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  // 리드-솔로몬 오류 정정
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >> 7) * 0x11D); z ^= (y >> i & 1) * x; } return z; };
+  const deg = ECC[v], gen = Array(deg).fill(0); gen[deg - 1] = 1;
+  for (let i = 0, root = 1; i < deg; i++, root = mul(root, 2)) for (let j = 0; j < deg; j++) { gen[j] = mul(gen[j], root); if (j + 1 < deg) gen[j] ^= gen[j + 1]; }
+  const total = raw(v) >> 3, nb = BLK[v], shortN = nb - total % nb, shortLen = Math.floor(total / nb), blocks = [];
+  for (let i = 0, k = 0; i < nb; i++) {
+    const d = data.slice(k, k += shortLen - deg + (i < shortN ? 0 : 1)), rem = Array(deg).fill(0);
+    for (const b of d) { const f = b ^ rem.shift(); rem.push(0); gen.forEach((c, j) => { rem[j] ^= mul(c, f); }); }
+    blocks.push({ d, e: rem });
+  }
+  const all = [];
+  for (let i = 0; i <= shortLen - deg; i++) blocks.forEach(b => { if (i < b.d.length) all.push(b.d[i]); });
+  for (let i = 0; i < deg; i++) blocks.forEach(b => all.push(b.e[i]));
+  // 무늬 배치
+  const n = v * 4 + 17, M = Array.from({ length: n }, () => Array(n).fill(false)), F = Array.from({ length: n }, () => Array(n).fill(false));
+  const set = (x, y, on) => { M[y][x] = !!on; F[y][x] = true; };
+  for (let i = 0; i < n; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const k = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy;
+    if (x >= 0 && x < n && y >= 0 && y < n) set(x, y, k !== 2 && k !== 4);
+  }
+  const AL = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]][v], z = AL.length - 1;
+  AL.forEach((x, i) => AL.forEach((y, j) => {
+    if ((i === 0 && j === 0) || (i === 0 && j === z) || (i === z && j === 0)) return;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }));
+  const format = mask => {
+    let r = mask; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >> 9) * 0x537);
+    const b = (mask << 10 | r) ^ 0x5412, bit = i => b >> i & 1; // M 단계의 표시값은 0
+    for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) set(n - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) set(8, n - 15 + i, bit(i));
+    set(8, n - 8, true);
+  };
+  format(0);
+  if (v >= 7) {
+    let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >> 11) * 0x1F25);
+    const b = v << 12 | r;
+    for (let i = 0; i < 18; i++) { const a = n - 11 + i % 3, c = Math.floor(i / 3); set(a, c, b >> i & 1); set(c, a, b >> i & 1); }
+  }
+  let k = 0;
+  for (let right = n - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let q = 0; q < n; q++) for (let j = 0; j < 2; j++) {
+      const x = right - j, y = (right + 1 & 2) === 0 ? n - 1 - q : q;
+      if (!F[y][x] && k < all.length * 8) { M[y][x] = !!(all[k >> 3] >> (7 - (k & 7)) & 1); k++; }
+    }
+  }
+  const MASK = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2,
+    (x, y) => x * y % 2 + x * y % 3, (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2];
+  const flip = m => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!F[y][x] && MASK[m](x, y) === 0) M[y][x] = !M[y][x]; };
+  const cost = () => {
+    let s = 0, dark = 0;
+    for (const get of [(a, b) => M[a][b], (a, b) => M[b][a]]) for (let a = 0; a < n; a++) {
+      let row = '', run = 1;
+      for (let b = 0; b < n; b++) { row += get(a, b) ? 1 : 0; if (b && row[b] === row[b - 1]) { run++; if (run === 5) s += 3; else if (run > 5) s++; } else run = 1; }
+      s += 40 * ((row.match(/(?=10111010000)/g) || []).length + (row.match(/(?=00001011101)/g) || []).length);
+    }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { dark += M[y][x]; if (x && y && M[y][x] === M[y - 1][x] && M[y][x] === M[y][x - 1] && M[y][x] === M[y - 1][x - 1]) s += 3; }
+    return s + Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
+  };
+  let best = 0, low = Infinity;
+  for (let m = 0; m < 8; m++) { flip(m); format(m); const c = cost(); if (c < low) { low = c; best = m; } flip(m); }
+  flip(best); format(best);
+  return M;
+}
+function qrSvg(text) {
+  const M = qrMatrix(text), n = M.length + 8, NS = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  s.setAttribute('viewBox', `0 0 ${n} ${n}`); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'QR 코드'); s.setAttribute('shape-rendering', 'crispEdges');
+  p.setAttribute('d', M.map((r, y) => r.map((c, x) => c ? `M${x + 4} ${y + 4}h1v1h-1z` : '').join('')).join('')); p.setAttribute('fill', '#000');
+  s.append(p); return s;
+}
+$('btnQr').onclick = () => {
+  const g = state.games[state.index], url = gameUrl(g);
+  $('qrTitle').textContent = g.title; $('qrUrl').textContent = url;
+  $('qrNote').hidden = !/^(localhost|127\.|\[::1\])/.test(new URL(url).hostname);
+  $('btnCopy').textContent = '주소 복사';
+  try { $('qrImg').replaceChildren(qrSvg(url)); } catch (e) { $('qrImg').textContent = e.message; }
+  $('qrBox').showModal();
+};
+$('btnCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('qrUrl').textContent); $('btnCopy').textContent = '복사했습니다'; }
+  catch { getSelection().selectAllChildren($('qrUrl')); $('btnCopy').textContent = '주소를 길게 눌러 복사하세요'; }
+};
+
+/* ===== 키보드와 게임패드 ===== */
+function move(dir) {
+  const box = document.querySelector('dialog[open]');
+  const step = dir === 'left' || dir === 'up' ? -1 : 1;
+  const within = list => { const i = list.indexOf(document.activeElement); const el = list[i < 0 ? 0 : Math.max(0, Math.min(list.length - 1, i + step))]; el?.focus({ preventScroll: true }); if (el?.matches('.tile')) select(tiles().indexOf(el)); };
+  if (box) return within([...box.querySelectorAll('button')]);
+  if (!play.hidden) return within([...play.querySelectorAll('button,a[href]')].filter(b => b.offsetParent));
+  const rows = [[...home.querySelectorAll('header button')], tiles(), [...home.querySelectorAll('#info button,#notice button')]]
+    .map(r => r.filter(b => b.offsetParent)).filter(r => r.length);
+  let y = rows.findIndex(r => r.includes(document.activeElement));
+  if (y < 0) { (tiles()[state.index] || rows[0]?.[0])?.focus(); return; }
+  if (dir === 'left' || dir === 'right') return within(rows[y]);
+  y = Math.max(0, Math.min(rows.length - 1, y + step));
+  (rows[y].find(b => b.getAttribute('aria-current') === 'true') || rows[y][0]).focus();
+}
+function setInput(kind) {
+  if (state.input === kind) return; state.input = kind;
+  document.body.classList.toggle('touch', kind === 'touch');
+  const rows = kind === 'pad'
+    ? [['', '방향키', '이동'], ['a', 'A', '선택'], ['b', 'B', '뒤로'], ['', 'Select + Start', '게임에서 나가기']]
+    : [['', '방향키', '이동'], ['', 'Enter', '선택'], ['', 'Esc', '게임에서 나가기']];
+  $('hints').replaceChildren(...rows.map(([c, k, t]) => { const s = document.createElement('span'), b = document.createElement('kbd'); b.className = c; b.textContent = k; s.append(b, t); return s; }));
+}
+addEventListener('keydown', e => {
+  setInput('key');
+  const d = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+  if (d) { e.preventDefault(); move(d); }
+  else if (e.key === 'Escape' && !play.hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); askExit(); }
+});
+addEventListener('pointerdown', e => setInput(e.pointerType === 'touch' ? 'touch' : 'key'));
+
+const pad = { on: {}, next: 0, dir: '', raf: 0 };
+const pads = () => { try { return [...navigator.getGamepads()].filter(p => p && p.connected); } catch { return []; } };
+function padLoop(now) {
+  const p = pads().find(q => q.buttons.some(b => b.pressed) || q.axes.some(a => Math.abs(a) > .5)) || pads()[0];
+  if (!p) { pad.raf = 0; $('padState').hidden = true; if (state.input === 'pad') setInput('key'); return; }
+  pad.raf = requestAnimationFrame(padLoop);
+  const down = i => !!p.buttons[i]?.pressed, hit = (name, v) => { const was = pad.on[name]; pad.on[name] = v; return v && !was; };
+  const x = p.axes[0] || 0, y = p.axes[1] || 0;
+  const dir = down(14) || x < -.5 ? 'left' : down(15) || x > .5 ? 'right' : down(12) || y < -.5 ? 'up' : down(13) || y > .5 ? 'down' : '';
+  const a = hit('a', down(0)), b = hit('b', down(1)), quit = hit('quit', down(8) && down(9));
+  const box = document.querySelector('dialog[open]');
+  // 게임이 실행 중일 때는 나가기 신호만 받고 나머지 조작은 게임에 맡긴다
+  if (state.frame && !box) { pad.dir = dir; if (quit) askExit(); return; }
+  if (dir || a || b) setInput('pad');
+  if (dir !== pad.dir) { pad.dir = dir; pad.next = now + 380; if (dir) move(dir); }
+  else if (dir && now > pad.next) { pad.next = now + 130; move(dir); }
+  if (a && document.activeElement?.matches('button,a')) document.activeElement.click();
+  else if (b) { if (box) box.close(); else if (!play.hidden) exitGame(); }
+}
+function padStart() { if (pads().length) { $('padState').hidden = false; if (!pad.raf) pad.raf = requestAnimationFrame(padLoop); } }
+addEventListener('gamepadconnected', padStart);
+
+setInput(matchMedia('(pointer:coarse)').matches ? 'touch' : 'key');
+load();
+</script>
+</body>
+</html>

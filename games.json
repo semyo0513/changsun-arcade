@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-23",
+  "games": [
+    {
+      "id": "modu-crosswalk",
+      "title": "모두의 횡단보도",
+      "desc": "휠체어, 임산부, 어린이, 지팡이 노약자가 되어 길을 건너 보세요. 같은 길이 누구에게 더 먼지 알게 됩니다.",
+      "author": "창순기획",
+      "type": "html",
+      "cover": "covers/modu-crosswalk.jpg",
+      "controls": [
+        "keyboard",
+        "touch"
+      ],
+      "scoreOrder": "high",
+      "scoreUnit": "점",
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "id": "meteor-dodge",
+      "title": "유성 피하기",
+      "desc": "쏟아지는 유성을 피해 오래 버티세요. 떨어지는 별을 받으면 점수를 더 얻습니다.",
+      "author": "창순기획",
+      "type": "html",
+      "cover": "covers/meteor-dodge.svg",
+      "controls": [
+        "keyboard",
+        "touch",
+        "gamepad"
+      ],
+      "scoreOrder": "high",
+      "scoreUnit": "점",
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "id": "one-to-25",
+      "title": "1부터 25까지",
+      "desc": "흩어진 숫자를 1부터 차례로 누르세요. 가장 빨리 끝내는 사람이 이깁니다.",
+      "author": "창순기획",
+      "type": "html",
+      "cover": "covers/one-to-25.svg",
+      "controls": [
+        "keyboard",
+        "touch",
+        "gamepad"
+      ],
+      "scoreOrder": "low",
+      "scoreUnit": "초",
+      "updatedAt": "2026-12-23"
+    }
+  ]
+}

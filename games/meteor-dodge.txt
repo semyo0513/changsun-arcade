@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>유성 피하기</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1b1547;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#fff}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  #hud{position:fixed;top:12px;left:0;right:0;text-align:center;font-size:28px;font-weight:700;pointer-events:none;font-variant-numeric:tabular-nums}
+  #panel{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px;background:rgba(27,21,71,.62)}
+  #panel[hidden]{display:none}
+  h1{margin:0;font-size:clamp(30px,8vw,52px)}
+  p{margin:0;font-size:17px;line-height:1.6;word-break:keep-all}
+  button{min-height:52px;padding:0 32px;border:0;border-radius:26px;background:#ffc933;color:#241a05;font-family:inherit;font-weight:700;font-size:19px;line-height:1;cursor:pointer}
+  button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" aria-live="off"></div>
+<div id="panel">
+  <h1 id="t">유성 피하기</h1>
+  <p id="m">좌우 방향키나 손가락으로 우주선을 움직이세요.<br>별을 받으면 50점을 더합니다.</p>
+  <button id="go">시작하기</button>
+</div>
+<script>
+// 유성 피하기: 버틴 시간(초당 10점) + 별(50점)
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const panel = document.getElementById('panel'), hud = document.getElementById('hud');
+const go = document.getElementById('go');
+let W = 0, H = 0, ship, things, time, bonus, playing = false, last = 0, spawnIn = 0, overAt = 0;
+const keys = {left: false, right: false};
+let pointerX = null, padWasDown = true;
+
+const sky = Array.from({length: 70}, () => [Math.random(), Math.random(), Math.random() * 1.6 + .4]);
+
+function resize() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * d; cv.height = H * d;
+  g.setTransform(d, 0, 0, d, 0, 0);
+  if (ship) ship.x = Math.min(ship.x, W - 20);
+}
+addEventListener('resize', resize); resize();
+
+function start() {
+  ship = {x: W / 2, r: 15}; things = []; time = 0; bonus = 0; spawnIn = 0; pointerX = null;
+  playing = true; panel.hidden = true; go.blur();
+}
+function score() { return Math.floor(time * 10) + bonus; }
+function end() {
+  playing = false; overAt = performance.now();
+  const s = score();
+  document.getElementById('t').textContent = s.toLocaleString() + '점';
+  document.getElementById('m').textContent = time.toFixed(1) + '초 동안 버텼습니다.';
+  go.textContent = '다시 하기';
+  panel.hidden = false; go.focus();
+  // 오락실로 점수 보내기
+  parent.postMessage({type: 'arcade-score', score: s}, '*');
+}
+go.addEventListener('click', () => { if (performance.now() - overAt > 400) start(); });
+
+addEventListener('keydown', e => {
+  if (['ArrowLeft', 'a', 'A'].includes(e.key)) { keys.left = true; pointerX = null; }
+  if (['ArrowRight', 'd', 'D'].includes(e.key)) { keys.right = true; pointerX = null; }
+  if (e.key.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => {
+  if (['ArrowLeft', 'a', 'A'].includes(e.key)) keys.left = false;
+  if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = false;
+});
+addEventListener('blur', () => { keys.left = keys.right = false; });
+cv.addEventListener('pointerdown', e => { pointerX = e.clientX; });
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) pointerX = e.clientX; });
+
+function pad() {
+  let p = null;
+  try { p = [...navigator.getGamepads()].find(Boolean); } catch (e) {}
+  if (!p) return 0;
+  const down = !!(p.buttons[0] && p.buttons[0].pressed);
+  if (down && !padWasDown && !playing) go.click();
+  padWasDown = down;
+  if (p.buttons[14] && p.buttons[14].pressed) return -1;
+  if (p.buttons[15] && p.buttons[15].pressed) return 1;
+  return Math.abs(p.axes[0]) > .2 ? p.axes[0] : 0;
+}
+
+function update(dt) {
+  const axis = pad();
+  if (!playing) return;
+  time += dt;
+  const speed = Math.max(340, W * .7);
+  let v = axis || (keys.right - keys.left);
+  if (v) { ship.x += v * speed * dt; if (axis) pointerX = null; }
+  else if (pointerX !== null) {
+    const gap = pointerX - ship.x;
+    ship.x += Math.sign(gap) * Math.min(Math.abs(gap), speed * 1.6 * dt);
+  }
+  ship.x = Math.max(20, Math.min(W - 20, ship.x));
+
+  spawnIn -= dt;
+  if (spawnIn <= 0) {
+    // 화면이 넓을수록 많이, 시간이 갈수록 자주 떨어진다
+    spawnIn = Math.max(.12, .62 - time * .011) * Math.min(1.5, Math.max(.45, 520 / W));
+    const star = Math.random() < .14;
+    things.push({star, x: 16 + Math.random() * (W - 32), y: -40, r: star ? 13 : 11 + Math.random() * 17,
+      vy: (H * .3 + Math.random() * H * .16) * (1 + time * .014), vx: star ? 0 : (Math.random() - .5) * 70});
+  }
+  const sy = H - 62;
+  for (const o of things) {
+    o.y += o.vy * dt; o.x += o.vx * dt;
+    if (Math.hypot(o.x - ship.x, o.y - sy) < o.r + ship.r - 4 + (o.star ? 10 : 0)) {
+      if (o.star) { bonus += 50; o.y = H + 999; } else { end(); return; }
+    }
+  }
+  things = things.filter(o => o.y < H + 60);
+}
+
+function drawStar(x, y, r) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * .45 : r;
+    g.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k);
+  }
+  g.closePath(); g.fill();
+}
+function draw() {
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1b1547'); bg.addColorStop(.7, '#5b2a78'); bg.addColorStop(1, '#d9566b');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.7)';
+  for (const [x, y, r] of sky) g.fillRect(x * W, y * H * .8, r, r);
+  g.fillStyle = '#2a1650';
+  g.beginPath(); g.ellipse(W / 2, H + 60, W * .8, 92, 0, 0, 7); g.fill();
+  for (const o of things || []) {
+    if (o.star) { g.fillStyle = '#ffd84d'; drawStar(o.x, o.y, o.r); continue; }
+    const t = g.createLinearGradient(o.x, o.y, o.x - o.vx * .3, o.y - o.r * 5);
+    t.addColorStop(0, 'rgba(255,170,80,.85)'); t.addColorStop(1, 'rgba(255,170,80,0)');
+    g.fillStyle = t; g.beginPath();
+    g.moveTo(o.x - o.r, o.y); g.lineTo(o.x - o.vx * .3, o.y - o.r * 5); g.lineTo(o.x + o.r, o.y); g.fill();
+    g.fillStyle = '#7d4a3a'; g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.fill();
+    g.fillStyle = '#5c3329'; g.beginPath(); g.arc(o.x - o.r * .3, o.y - o.r * .2, o.r * .28, 0, 7); g.fill();
+  }
+  if (ship) {
+    const x = ship.x, y = H - 62;
+    g.fillStyle = '#ffb347'; g.beginPath(); g.moveTo(x - 6, y + 14); g.lineTo(x, y + 26 + Math.random() * 8); g.lineTo(x + 6, y + 14); g.fill();
+    g.fillStyle = '#46d3c2'; g.beginPath(); g.moveTo(x - 20, y + 16); g.lineTo(x, y - 4); g.lineTo(x + 20, y + 16); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - 20); g.quadraticCurveTo(x + 13, y, x + 8, y + 16); g.lineTo(x - 8, y + 16); g.quadraticCurveTo(x - 13, y, x, y - 20); g.fill();
+    g.fillStyle = '#1b1547'; g.beginPath(); g.arc(x, y - 1, 4.5, 0, 7); g.fill();
+  }
+  hud.textContent = playing ? score().toLocaleString() : '';
+}
+function loop(t) {
+  const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+  update(dt); draw(); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+go.focus();
+</script>
+</body>
+</html>
