@@ -1,12 +1,13 @@
 // 폴더형 게임(index.html + css + js + 그림·소리)을 파일 하나로 합쳐 games/{id}.txt 로 넣는다. 원본은 바꾸지 않는다.
-// 사용법: node tools/add-game.mjs "게임 폴더" 게임-id
+// 사용법: node tools/add-game.mjs "게임 폴더 또는 HTML 파일" 게임-id
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 const [dir, id] = process.argv.slice(2);
-if (!dir || !/^[\w-]{1,64}$/.test(id || '')) { console.error('사용법: node tools/add-game.mjs "게임 폴더" 게임-id(영문·숫자·-)'); process.exit(1); }
+if (!dir || !/^[\w-]{1,64}$/.test(id || '')) { console.error('사용법: node tools/add-game.mjs "게임 폴더 또는 HTML 파일" 게임-id(영문·숫자·-)'); process.exit(1); }
 const MAX_MB = 10;
 const TYPES = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', json: 'application/json', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf' };
-const root = path.resolve(dir);
+const single = /\.html?$/i.test(dir);
+const root = path.resolve(single ? path.dirname(dir) : dir);
 const isLocal = u => !/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(u);
 const warn = [], used = new Map();
 const locate = (u, base = root) => {
@@ -21,7 +22,7 @@ const read = u => {
 const rel = f => path.relative(root, f).split(path.sep).join('/');
 const dataUri = f => `data:${TYPES[path.extname(f).slice(1).toLowerCase()] || 'application/octet-stream'};base64,${readFileSync(f).toString('base64')}`;
 
-let html = read('index.html');
+let html = read(single ? encodeURIComponent(path.basename(dir)) : 'index.html');
 const jsText = [html];
 html = html.replace(/<link\b[^>]*>/gi, tag => {
   const href = tag.match(/href\s*=\s*["']([^"']+)/i)?.[1];

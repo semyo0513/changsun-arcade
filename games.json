@@ -33,6 +33,36 @@
       "updatedAt": "2026-12-23"
     },
     {
+      "id": "eco-ox-quiz",
+      "title": "지구 구출 OX 퀴즈",
+      "desc": "환경과 기후 위기에 관한 15문제를 푸세요. 빨리 맞히고 연달아 맞힐수록 점수가 커집니다.",
+      "author": "창순기획",
+      "type": "html",
+      "cover": "covers/eco-ox-quiz.svg",
+      "controls": [
+        "keyboard",
+        "touch"
+      ],
+      "scoreOrder": "high",
+      "scoreUnit": "점",
+      "scoreMin": 1,
+      "scoreMax": 8250,
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "id": "care-balance",
+      "title": "길 위의 배려 밸런스 게임",
+      "desc": "길에서 마주치는 15가지 상황에서 하나를 고르세요. 배려와 안전 가운데 내 성향이 어디에 가까운지 알려 줍니다.",
+      "author": "창순기획",
+      "type": "html",
+      "cover": "covers/care-balance.svg",
+      "controls": [
+        "mouse",
+        "touch"
+      ],
+      "updatedAt": "2026-12-23"
+    },
+    {
       "id": "meteor-dodge",
       "title": "유성 피하기",
       "desc": "쏟아지는 유성을 피해 오래 버티세요. 떨어지는 별을 받으면 점수를 더 얻습니다.",

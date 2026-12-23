@@ -72,7 +72,7 @@ kbd.a{background:#17784a} kbd.b{background:#c92c2f}
 .touch .hints{display:none}
 
 /* ===== 플레이 ===== */
-#play{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr;background:#000}
+#play{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr);background:#000}
 #bar{display:flex;align-items:center;gap:10px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));background:var(--ink)}
 #bar h2{flex:1;min-width:0;margin:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bar .plain{padding:0 14px;font-size:15px;white-space:nowrap}

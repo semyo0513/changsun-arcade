@@ -24,3 +24,17 @@ nums.forEach((n, i) => {
   s += `<rect x="${x+10}" y="${y+26}" width="180" height="172" rx="26" fill="${e}"/><rect x="${x+10}" y="${y+10}" width="180" height="172" rx="26" fill="${f}"/><text x="${x+100}" y="${y+130}" fill="${c}">${k==='hot'?6:n}</text>`;
 });
 out('one-to-25', s + '</g>');
+
+// 3) 지구 구출 OX 퀴즈
+s = '<rect width="1600" height="900" fill="#0b3b46"/>';
+for (let i = 0; i < 90; i++) s += `<circle cx="${(rnd()*1600).toFixed()}" cy="${(rnd()*900).toFixed()}" r="${(rnd()*3+1).toFixed(1)}" fill="#bff5e4" opacity=".5"/>`;
+s += '<circle cx="800" cy="450" r="235" fill="#2f9be0"/><g fill="#4cc26b"><path d="M640 300q70-70 150-60q50 30 10 80t-60 90q-60 20-90-30t-10-80Z"/><path d="M850 420q80-50 150 10q30 90-40 160q-70 30-90-50q-60-50-20-120Z"/><path d="M660 540q60-20 80 40t-30 60q-60-30-50-100Z"/></g><g fill="#fff"><circle cx="735" cy="430" r="24"/><circle cx="865" cy="430" r="24"/></g><g fill="#10263b"><circle cx="740" cy="434" r="13"/><circle cx="860" cy="434" r="13"/></g><path d="M750 505q50 48 100 0" fill="none" stroke="#10263b" stroke-width="13" stroke-linecap="round"/>';
+s += '<circle cx="330" cy="450" r="150" fill="none" stroke="#3ff0a6" stroke-width="66"/><path d="M1130 310L1410 590M1410 310L1130 590" stroke="#ff4f7e" stroke-width="70" stroke-linecap="round"/>';
+out('eco-ox-quiz', s);
+
+// 4) 길 위의 배려 밸런스 게임
+s = '<rect width="1600" height="900" fill="#8fd0f5"/><rect y="560" width="1600" height="340" fill="#4a5468"/><rect y="535" width="1600" height="30" fill="#d9dde6"/>';
+for (let i = 0; i < 9; i++) s += `<path d="M${120+i*160} 600h90l${(i-4)*22} 300h-${120}Z" fill="#fff"/>`;
+s += '<g fill="#fff" opacity=".85"><ellipse cx="280" cy="150" rx="120" ry="38"/><ellipse cx="1330" cy="110" rx="140" ry="42"/></g>';
+s += '<path d="M800 690V330" stroke="#24324f" stroke-width="26" stroke-linecap="round"/><path d="M690 700h220" stroke="#24324f" stroke-width="30" stroke-linecap="round"/><g transform="rotate(-6 800 330)"><path d="M470 330H1130" stroke="#24324f" stroke-width="24" stroke-linecap="round"/><circle cx="800" cy="330" r="30" fill="#ffc933"/><g stroke="#24324f" stroke-width="7"><path d="M480 330L380 500M480 330L580 500M1120 330L1020 500M1120 330L1220 500"/></g><path d="M360 500h240q-20 80-120 80t-120-80Z" fill="#ff8a70"/><path d="M1000 500h240q-20 80-120 80t-120-80Z" fill="#3fb37f"/><path d="M480 488q-70-46-56-88q24-40 56-4q32-36 56 4q14 42-56 88Z" fill="#e5383b"/><path d="M1120 385l58 20q2 66-58 92q-60-26-58-92Z" fill="#2f7cf6"/><path d="M1094 440l20 22l36-42" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></g>';
+out('care-balance', s);
