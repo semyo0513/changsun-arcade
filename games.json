@@ -22,7 +22,7 @@
     {
       "id": "youth-guardians",
       "title": "유스 가디언즈",
-      "desc": "청소년 기자단, 환경 동아리, 봉사단 카드를 내어 가짜뉴스와 무관심에 맞서 우리 동네를 지키세요.",
+      "desc": "청소년 기자단, 환경 동아리, 봉사단 카드를 내어 우리 동네를 지키세요. 이기면 왕관 하나에 100점, 남은 1초에 1점을 받습니다.",
       "author": "창순기획",
       "type": "html",
       "cover": "covers/youth-guardians.jpg",
@@ -30,7 +30,11 @@
         "mouse",
         "touch"
       ],
-      "updatedAt": "2026-12-23"
+      "updatedAt": "2026-12-23-2",
+      "scoreOrder": "high",
+      "scoreUnit": "점",
+      "scoreMin": 100,
+      "scoreMax": 480
     },
     {
       "id": "eco-ox-quiz",
