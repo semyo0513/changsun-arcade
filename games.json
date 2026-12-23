@@ -20,6 +20,19 @@
       "scoreMax": 5000
     },
     {
+      "id": "youth-guardians",
+      "title": "유스 가디언즈",
+      "desc": "청소년 기자단, 환경 동아리, 봉사단 카드를 내어 가짜뉴스와 무관심에 맞서 우리 동네를 지키세요.",
+      "author": "창순기획",
+      "type": "html",
+      "cover": "covers/youth-guardians.jpg",
+      "controls": [
+        "mouse",
+        "touch"
+      ],
+      "updatedAt": "2026-12-23"
+    },
+    {
       "id": "meteor-dodge",
       "title": "유성 피하기",
       "desc": "쏟아지는 유성을 피해 오래 버티세요. 떨어지는 별을 받으면 점수를 더 얻습니다.",

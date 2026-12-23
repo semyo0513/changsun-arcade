@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ECO ARCADE - 환경/기후 위기 OX 퀴즈</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap');
+
+    :root {
+      --bg-dark: #070514;
+      --neon-green: #00ff9d;
+      --neon-pink: #ff0055;
+      --neon-cyan: #00e5ff;
+      --neon-yellow: #ffe600;
+      --neon-orange: #ff7b00;
+      --panel-bg: rgba(16, 12, 36, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      background-image: 
+        linear-gradient(rgba(0, 229, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.08) 1px, transparent 1px);
+      background-size: 40px 40px;
+      color: #fff;
+      font-family: 'Jua', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 오락실 CRT 스캔라인 효과 */
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.15),
+        rgba(0, 0, 0, 0.15) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .arcade-cabinet {
+      position: relative;
+      width: 92%;
+      max-width: 720px;
+      background: var(--panel-bg);
+      border: 4px solid var(--neon-cyan);
+      border-radius: 24px;
+      padding: 30px;
+      box-shadow: 0 0 25px rgba(0, 229, 255, 0.5), inset 0 0 20px rgba(0, 229, 255, 0.2);
+      text-align: center;
+      z-index: 2;
+      transition: transform 0.1s;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-12px); }
+      40% { transform: translateX(12px); }
+      60% { transform: translateX(-8px); }
+      80% { transform: translateX(8px); }
+    }
+    .shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    #flash-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 20;
+      transition: opacity 0.15s;
+    }
+    .flash-correct {
+      background: radial-gradient(circle, rgba(0,255,157,0.45) 0%, rgba(0,255,157,0) 75%);
+      opacity: 1 !important;
+    }
+    .flash-wrong {
+      background: radial-gradient(circle, rgba(255,0,85,0.45) 0%, rgba(255,0,85,0) 75%);
+      opacity: 1 !important;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      font-size: 1.15rem;
+    }
+
+    .badge {
+      background: rgba(0, 0, 0, 0.6);
+      border: 2px solid var(--neon-yellow);
+      color: var(--neon-yellow);
+      padding: 6px 14px;
+      border-radius: 50px;
+      box-shadow: 0 0 10px rgba(255, 230, 0, 0.4);
+    }
+
+    .combo-badge {
+      background: rgba(255, 123, 0, 0.18);
+      border: 2px solid var(--neon-orange);
+      color: var(--neon-orange);
+      padding: 6px 14px;
+      border-radius: 50px;
+      box-shadow: 0 0 14px rgba(255, 123, 0, 0.6);
+      display: none;
+      animation: popIn 0.25s ease-out;
+    }
+    .combo-badge.show {
+      display: inline-block;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.6); }
+      70% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    .sound-btn {
+      background: transparent;
+      border: 2px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+      border-radius: 50px;
+      padding: 6px 14px;
+      font-family: 'Jua', sans-serif;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .sound-btn:hover {
+      background: var(--neon-cyan);
+      color: #000;
+      box-shadow: 0 0 12px var(--neon-cyan);
+    }
+
+    /* 타이머 영역 */
+    .timer-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .timer-bar-bg {
+      flex: 1;
+      height: 18px;
+      background: rgba(0, 0, 0, 0.7);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 12px var(--neon-cyan);
+      transition: width 1s linear, background-color 0.3s;
+    }
+    .timer-bar-fill.danger {
+      background: var(--neon-pink);
+      box-shadow: 0 0 15px var(--neon-pink);
+    }
+    .timer-text {
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 1.8rem;
+      min-width: 56px;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 10px var(--neon-cyan);
+    }
+    .timer-text.danger {
+      color: var(--neon-pink);
+      text-shadow: 0 0 12px var(--neon-pink);
+      animation: pulse 0.5s infinite alternate;
+    }
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.18); }
+    }
+
+    h1 {
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 3rem;
+      margin: 10px 0;
+      color: #fff;
+      text-shadow: 
+        0 0 10px var(--neon-cyan),
+        0 0 25px var(--neon-cyan),
+        0 0 40px var(--neon-cyan);
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      font-size: 1.3rem;
+      color: var(--neon-yellow);
+      margin-bottom: 24px;
+      text-shadow: 0 0 8px rgba(255, 230, 0, 0.7);
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .neon-btn {
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 2rem;
+      padding: 15px 50px;
+      border-radius: 16px;
+      border: 4px solid var(--neon-green);
+      background: rgba(0, 255, 157, 0.1);
+      color: var(--neon-green);
+      cursor: pointer;
+      text-shadow: 0 0 10px var(--neon-green);
+      box-shadow: 0 0 20px rgba(0, 255, 157, 0.5);
+      transition: all 0.2s;
+      margin-top: 15px;
+    }
+    .neon-btn:hover {
+      background: var(--neon-green);
+      color: #000;
+      box-shadow: 0 0 35px var(--neon-green);
+      transform: scale(1.05);
+    }
+
+    .quiz-actions {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .skip-btn {
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 1.35rem;
+      padding: 10px 28px;
+      border-radius: 14px;
+      border: 3px solid var(--neon-yellow);
+      background: rgba(255, 230, 0, 0.1);
+      color: var(--neon-yellow);
+      cursor: pointer;
+      text-shadow: 0 0 8px rgba(255, 230, 0, 0.7);
+      box-shadow: 0 0 15px rgba(255, 230, 0, 0.35);
+      transition: all 0.2s;
+    }
+    .skip-btn:hover {
+      background: var(--neon-yellow);
+      color: #000;
+      box-shadow: 0 0 25px var(--neon-yellow);
+      transform: scale(1.05);
+    }
+
+    .next-btn {
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 1.55rem;
+      padding: 12px 40px;
+      border-radius: 16px;
+      border: 4px solid var(--neon-cyan);
+      background: rgba(0, 229, 255, 0.15);
+      color: var(--neon-cyan);
+      cursor: pointer;
+      text-shadow: 0 0 10px var(--neon-cyan);
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.5);
+      transition: all 0.2s;
+      display: none;
+    }
+    .next-btn:hover {
+      background: var(--neon-cyan);
+      color: #000;
+      box-shadow: 0 0 35px var(--neon-cyan);
+      transform: scale(1.05);
+    }
+
+    .result-actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .home-btn {
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 1.7rem;
+      padding: 15px 36px;
+      border-radius: 16px;
+      border: 4px solid var(--neon-cyan);
+      background: rgba(0, 229, 255, 0.1);
+      color: var(--neon-cyan);
+      cursor: pointer;
+      text-shadow: 0 0 10px var(--neon-cyan);
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.4);
+      transition: all 0.2s;
+      margin-top: 15px;
+    }
+    .home-btn:hover {
+      background: var(--neon-cyan);
+      color: #000;
+      box-shadow: 0 0 35px var(--neon-cyan);
+      transform: scale(1.05);
+    }
+
+    .question-box {
+      min-height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.55);
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+      padding: 25px;
+      margin-bottom: 20px;
+      font-size: 1.7rem;
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+
+    .ox-container {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-bottom: 18px;
+    }
+
+    .ox-btn {
+      flex: 1;
+      max-width: 240px;
+      height: 130px;
+      border-radius: 20px;
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 4.8rem;
+      cursor: pointer;
+      background: rgba(0, 0, 0, 0.6);
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .btn-o {
+      border: 5px solid var(--neon-green);
+      color: var(--neon-green);
+      text-shadow: 0 0 15px var(--neon-green);
+      box-shadow: 0 0 20px rgba(0, 255, 157, 0.35);
+    }
+    .btn-o:hover:not(:disabled) {
+      background: rgba(0, 255, 157, 0.2);
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 0 35px var(--neon-green);
+    }
+
+    .btn-x {
+      border: 5px solid var(--neon-pink);
+      color: var(--neon-pink);
+      text-shadow: 0 0 15px var(--neon-pink);
+      box-shadow: 0 0 20px rgba(255, 0, 85, 0.35);
+    }
+    .btn-x:hover:not(:disabled) {
+      background: rgba(255, 0, 85, 0.2);
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 0 35px var(--neon-pink);
+    }
+
+    .ox-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .key-hint {
+      font-size: 0.95rem;
+      color: #aaa;
+      margin-top: -8px;
+      margin-bottom: 14px;
+    }
+
+    .feedback-box {
+      min-height: 90px;
+      border-radius: 14px;
+      padding: 15px;
+      background: rgba(0, 0, 0, 0.65);
+      border: 2px dashed rgba(255, 255, 255, 0.3);
+      font-size: 1.15rem;
+      line-height: 1.45;
+      display: none;
+      margin-bottom: 12px;
+      word-break: keep-all;
+    }
+    .feedback-box.show { display: block; }
+    .feedback-title {
+      font-size: 1.45rem;
+      margin-bottom: 6px;
+    }
+    .bonus-detail {
+      font-size: 1rem;
+      color: var(--neon-yellow);
+      margin-bottom: 6px;
+    }
+
+    .sparkle {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 30;
+      animation: sparkleAnim 0.8s ease-out forwards;
+    }
+    @keyframes sparkleAnim {
+      0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+    }
+
+    .score-display {
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 4.5rem;
+      color: var(--neon-yellow);
+      text-shadow: 0 0 20px var(--neon-yellow);
+      margin: 15px 0 8px;
+    }
+    .max-combo-display {
+      font-size: 1.25rem;
+      color: var(--neon-orange);
+      margin-bottom: 15px;
+    }
+    .rank-msg {
+      font-size: 1.6rem;
+      color: var(--neon-green);
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="flash-overlay"></div>
+
+  <div class="arcade-cabinet" id="cabinet">
+    <div class="top-bar">
+      <div class="badge" id="progress-badge">ECO ARCADE</div>
+      <div class="combo-badge" id="combo-badge">🔥 0 COMBO</div>
+      <div class="badge" id="score-badge">SCORE: 0</div>
+      <button class="sound-btn" id="sound-toggle">🔊 사운드 ON</button>
+    </div>
+
+    <!-- 시작 화면 -->
+    <div id="start-screen" class="screen active">
+      <h1>지구 구출 OX 퀴즈</h1>
+      <div class="subtitle">⚡ 환경 & 기후 위기 아케이드 챌린지 ⚡</div>
+      <p style="font-size: 1.2rem; line-height: 1.7; color: #ddd;">
+        총 15문제(매판 랜덤 출제), 제한 시간 <strong style="color:var(--neon-yellow)">10초</strong>!<br>
+        <strong style="color:var(--neon-cyan)">빠르게 맞힐수록</strong> 스피드 보너스, <strong style="color:var(--neon-orange)">연속으로 맞힐수록</strong> 콤보 보너스!<br>
+        키보드 <strong style="color:var(--neon-green)">← (O)</strong> / <strong style="color:var(--neon-pink)">→ (X)</strong> / <strong style="color:var(--neon-yellow)">S (건너뛰기)</strong> 키로 도전하세요!
+      </p>
+      <button class="neon-btn" onclick="startGame()">GAME START</button>
+    </div>
+
+    <!-- 퀴즈 화면 -->
+    <div id="quiz-screen" class="screen">
+      <div class="timer-wrapper">
+        <div class="timer-bar-bg">
+          <div class="timer-bar-fill" id="timer-bar"></div>
+        </div>
+        <div class="timer-text" id="timer-text">10s</div>
+      </div>
+
+      <div class="question-box" id="question-text">문제 로딩 중...</div>
+      
+      <div class="ox-container">
+        <button class="ox-btn btn-o" id="btn-o" onclick="checkAnswer(true)">O</button>
+        <button class="ox-btn btn-x" id="btn-x" onclick="checkAnswer(false)">X</button>
+      </div>
+      <div class="key-hint">키보드 조작: ← (O) | → (X) | S (건너뛰기) | Enter (다음 문제)</div>
+
+      <div class="feedback-box" id="feedback-box">
+        <div class="feedback-title" id="feedback-title"></div>
+        <div class="bonus-detail" id="bonus-detail"></div>
+        <div id="feedback-desc"></div>
+      </div>
+
+      <div class="quiz-actions">
+        <button class="skip-btn" id="skip-btn" onclick="skipQuestion()">건너뛰기 ⏭</button>
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">다음 문제 ▶</button>
+      </div>
+    </div>
+
+    <!-- 결과 화면 -->
+    <div id="result-screen" class="screen">
+      <h1>STAGE CLEAR!</h1>
+      <div class="score-display" id="final-score">0점</div>
+      <div class="max-combo-display" id="max-combo-text">최대 콤보: 0회</div>
+      <div class="rank-msg" id="rank-msg">지구 수호자!</div>
+      <div class="result-actions">
+        <button class="neon-btn" onclick="startGame()">다시 도전하기</button>
+        <button class="home-btn" onclick="goHome()">홈 화면으로</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TIME_LIMIT = 10; // 문제당 제한 시간(초)
+
+    const questions = [
+      {
+        q: "1회용 컵을 씻지 않고 분리배출해도 자동으로 깨끗이 재활용된다.",
+        a: false,
+        desc: "이물질이나 음료가 남아 있으면 다른 재활용품까지 오염되어 버려지게 됩니다. 꼭 물로 헹궈서 배출해야 해요!"
+      },
+      {
+        q: "기후 위기는 주로 석탄, 석유 같은 화석 연료 사용으로 늘어난 온실가스 때문이다.",
+        a: true,
+        desc: "이산화탄소, 메탄 같은 온실가스가 지구의 열을 밖으로 빠져나가지 못하게 막아 지구 온난화를 일으킵니다."
+      },
+      {
+        q: "배달 음식을 시킬 때 안 쓰는 일회용 수저를 받지 않는 것만으로도 쓰레기를 크게 줄일 수 있다.",
+        a: true,
+        desc: "일회용 플라스틱 수저는 재활용이 어렵고 대부분 매립·소각되므로 '수저 안 받기'는 아주 좋은 실천입니다."
+      },
+      {
+        q: "지구의 평균 온도가 1.5도만 올라가도 생태계와 기상 이변에 큰 변화는 없다.",
+        a: false,
+        desc: "불과 1.5도 상승만으로도 폭염, 홍수, 산불이 급증하고 산호초와 많은 생물이 멸종 위기에 처합니다."
+      },
+      {
+        q: "깨진 유리컵이나 거울은 일반 유리병과 똑같이 유리 분리수거함에 버리면 된다.",
+        a: false,
+        desc: "깨진 유리나 거울은 재활용이 불가능해 불연성 쓰레기(특수규격봉투)나 신문지에 싸서 일반 쓰레기로 버려야 합니다."
+      },
+      {
+        q: "이메일을 삭제하거나 불필요한 영상 스트리밍을 줄이는 것도 탄소 중립에 도움이 된다.",
+        a: true,
+        desc: "데이터를 저장하고 전송하는 데이터센터는 엄청난 전기를 소모하기 때문에 디지털 탄소 발자국을 줄이는 것도 중요해요!"
+      },
+      {
+        q: "소고기 같은 육류 생산은 채소 재배보다 온실가스를 훨씬 적게 배출한다.",
+        a: false,
+        desc: "축산업(특히 소)은 사료 재배, 메탄가스 배출 등으로 인해 채소 재배보다 훨씬 많은 온실가스를 만들어냅니다."
+      },
+      {
+        q: "플라스틱 페트병의 비닐 라벨은 떼어내고, 찌그러뜨려 뚜껑을 닫아 버리는 것이 좋다.",
+        a: true,
+        desc: "라벨을 떼어야 투명 페트병이 고품질 원료로 재활용되며, 찌그러뜨려 닫으면 부피를 줄이고 이물질 유입을 막습니다."
+      },
+      {
+        q: "겨울철 실내 적정 온도를 20℃로 유지하고 내복을 입으면 에너지를 절약할 수 있다.",
+        a: true,
+        desc: "난방 온도를 1℃만 낮춰도 에너지 소비를 약 7% 가까이 줄일 수 있습니다."
+      },
+      {
+        q: "영수증(감열지)은 종이이므로 일반 종이류와 함께 분리배출해야 한다.",
+        a: false,
+        desc: "영수증은 특수 코팅된 감열지로 재활용이 되지 않아 일반 쓰레기로 버려야 합니다."
+      },
+      {
+        q: "치약 튜브나 샴푸 용기 같은 화장품·생활용기 플라스틱은 헹궈서 플라스틱류에 버리면 된다.",
+        a: false,
+        desc: "치약 튜브처럼 여러 재질이 섞인 복합재질이나 내용물이 남은 용기는 재활용이 어려워 지자체 기준에 맞춰 배출해야 합니다."
+      },
+      {
+        q: "해수면이 상승하면 해안 도시 침수와 염분 유입으로 농경지 피해가 생길 수 있다.",
+        a: true,
+        desc: "빙하가 녹고 바닷물이 팽창하면서 해수면이 오르면 저지대 침수, 식수·토양 염분화가 발생합니다."
+      },
+      {
+        q: "태양광·풍력 같은 재생에너지는 발전 과정에서 온실가스를 직접 배출하지 않는다.",
+        a: true,
+        desc: "화석 연료를 태우지 않기 때문에 전기를 만드는 단계에서의 직접적인 탄소 배출이 거의 없습니다."
+      },
+      {
+        q: "피자 상자에 기름때가 묻어 있어도 뚜껑만 떼면 바닥 전체를 종이류로 재활용할 수 있다.",
+        a: false,
+        desc: "기름이 깊게 스며든 부분은 종이 재생 공정을 방해하므로 찢어서 일반 쓰레기로 버리고 깨끗한 부분만 종이로 분리합니다."
+      },
+      {
+        q: "생물다양성이 줄어들면 먹이사슬이 흔들려 인간이 얻는 식량과 약품 자원도 위협받는다.",
+        a: true,
+        desc: "수분 매개 곤충, 토양 미생물, 해양 생물 등 다양한 종이 서로 연결되어 생태계 균형을 유지합니다."
+      }
+    ];
+
+    let sessionQuestions = [];
+    let currentIdx = 0;
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let answered = false;
+    let soundOn = true;
+    let timerInterval = null;
+    let timeLeft = TIME_LIMIT;
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function shuffleQuestions(list) {
+      const copy = list.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (!soundOn) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 'square', 0.12, 0);
+      playTone(659.25, 'square', 0.12, 0.1);
+      playTone(783.99, 'square', 0.15, 0.2);
+      playTone(1046.5, 'square', 0.3, 0.3);
+    }
+
+    function playWrongSound() {
+      playTone(220, 'sawtooth', 0.2, 0);
+      playTone(165, 'sawtooth', 0.35, 0.15);
+    }
+
+    function playSkipSound() {
+      playTone(392, 'triangle', 0.08, 0);
+      playTone(330, 'triangle', 0.12, 0.07);
+    }
+
+    function playTickSound() {
+      playTone(880, 'triangle', 0.06, 0);
+    }
+
+    function playStartSound() {
+      playTone(440, 'triangle', 0.1, 0);
+      playTone(554.37, 'triangle', 0.1, 0.08);
+      playTone(659.25, 'triangle', 0.2, 0.16);
+    }
+
+    function playEndSound() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        playTone(f, 'square', 0.25, i * 0.12);
+      });
+    }
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      soundOn = !soundOn;
+      document.getElementById('sound-toggle').textContent = soundOn ? '🔊 사운드 ON' : '🔇 사운드 OFF';
+    });
+
+    function createSparkles(color) {
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      for (let i = 0; i < 36; i++) {
+        const s = document.createElement('div');
+        s.className = 'sparkle';
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 100 + Math.random() * 280;
+        s.style.left = cx + 'px';
+        s.style.top = cy + 'px';
+        s.style.background = color;
+        s.style.boxShadow = `0 0 12px ${color}`;
+        s.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+        s.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 800);
+      }
+    }
+
+    function flashScreen(isCorrect) {
+      const overlay = document.getElementById('flash-overlay');
+      const cabinet = document.getElementById('cabinet');
+      overlay.className = isCorrect ? 'flash-correct' : 'flash-wrong';
+      if (!isCorrect) {
+        cabinet.classList.add('shake');
+        setTimeout(() => cabinet.classList.remove('shake'), 400);
+      }
+      setTimeout(() => overlay.className = '', 350);
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function goHome() {
+      stopTimer();
+      sessionQuestions = [];
+      currentIdx = 0;
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      answered = false;
+      document.getElementById('progress-badge').textContent = 'ECO ARCADE';
+      document.getElementById('score-badge').textContent = 'SCORE: 0';
+      document.getElementById('combo-badge').classList.remove('show');
+      showScreen('start-screen');
+    }
+
+    function startTimer() {
+      stopTimer();
+      timeLeft = TIME_LIMIT;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerUI();
+        if (timeLeft <= 3 && timeLeft > 0) {
+          playTickSound();
+        }
+        if (timeLeft <= 0) {
+          stopTimer();
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updateTimerUI() {
+      const timerText = document.getElementById('timer-text');
+      const timerBar = document.getElementById('timer-bar');
+      timerText.textContent = `${timeLeft}s`;
+      const percent = (timeLeft / TIME_LIMIT) * 100;
+      timerBar.style.width = `${percent}%`;
+
+      if (timeLeft <= 3) {
+        timerText.classList.add('danger');
+        timerBar.classList.add('danger');
+      } else {
+        timerText.classList.remove('danger');
+        timerBar.classList.remove('danger');
+      }
+    }
+
+    function handleTimeout() {
+      if (answered) return;
+      answered = true;
+      combo = 0;
+      updateBadges();
+
+      const q = sessionQuestions[currentIdx];
+
+      document.getElementById('btn-o').disabled = true;
+      document.getElementById('btn-x').disabled = true;
+      document.getElementById('skip-btn').style.display = 'none';
+
+      playWrongSound();
+      flashScreen(false);
+      createSparkles('#ff0055');
+
+      const feedbackBox = document.getElementById('feedback-box');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const bonusDetail = document.getElementById('bonus-detail');
+      const feedbackDesc = document.getElementById('feedback-desc');
+
+      feedbackBox.style.borderColor = '#ff0055';
+      feedbackTitle.style.color = '#ff0055';
+      feedbackTitle.textContent = `⏰ 시간 초과! 정답은 [${q.a ? 'O' : 'X'}] 입니다.`;
+      bonusDetail.textContent = '콤보가 초기화되었습니다.';
+      feedbackDesc.textContent = q.desc;
+      feedbackBox.classList.add('show');
+
+      const nextBtn = document.getElementById('next-btn');
+      nextBtn.textContent = currentIdx === sessionQuestions.length - 1 ? '결과 보기 ▶' : '다음 문제 ▶';
+      nextBtn.style.display = 'inline-block';
+    }
+
+    function skipQuestion() {
+      if (answered) return;
+      answered = true;
+      stopTimer();
+      combo = 0;
+      updateBadges();
+      playSkipSound();
+
+      const q = sessionQuestions[currentIdx];
+
+      document.getElementById('btn-o').disabled = true;
+      document.getElementById('btn-x').disabled = true;
+      document.getElementById('skip-btn').style.display = 'none';
+
+      const feedbackBox = document.getElementById('feedback-box');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const bonusDetail = document.getElementById('bonus-detail');
+      const feedbackDesc = document.getElementById('feedback-desc');
+
+      feedbackBox.style.borderColor = '#ffe600';
+      feedbackTitle.style.color = '#ffe600';
+      feedbackTitle.textContent = `⏭ 건너뛰기! 정답은 [${q.a ? 'O' : 'X'}] 입니다.`;
+      bonusDetail.textContent = '건너뛰기로 점수는 획득하지 못했고, 콤보가 초기화되었습니다.';
+      feedbackDesc.textContent = q.desc;
+      feedbackBox.classList.add('show');
+
+      const nextBtn = document.getElementById('next-btn');
+      nextBtn.textContent = currentIdx === sessionQuestions.length - 1 ? '결과 보기 ▶' : '다음 문제 ▶';
+      nextBtn.style.display = 'inline-block';
+    }
+
+    function startGame() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      playStartSound();
+      sessionQuestions = shuffleQuestions(questions);
+      currentIdx = 0;
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      updateBadges();
+      showScreen('quiz-screen');
+      loadQuestion();
+    }
+
+    function updateBadges() {
+      document.getElementById('score-badge').textContent = `SCORE: ${score}`;
+      document.getElementById('progress-badge').textContent = 
+        currentIdx < sessionQuestions.length ? `Q ${currentIdx + 1} / ${sessionQuestions.length}` : 'CLEAR!';
+      
+      const comboBadge = document.getElementById('combo-badge');
+      if (combo >= 2) {
+        comboBadge.textContent = `🔥 ${combo} COMBO`;
+        comboBadge.classList.add('show');
+      } else {
+        comboBadge.classList.remove('show');
+      }
+    }
+
+    function loadQuestion() {
+      answered = false;
+      const q = sessionQuestions[currentIdx];
+      document.getElementById('question-text').textContent = q.q;
+      document.getElementById('btn-o').disabled = false;
+      document.getElementById('btn-x').disabled = false;
+      document.getElementById('skip-btn').style.display = 'inline-block';
+      document.getElementById('next-btn').style.display = 'none';
+      document.getElementById('feedback-box').classList.remove('show');
+      updateBadges();
+      startTimer();
+    }
+
+    function checkAnswer(userAnswer) {
+      if (answered) return;
+      answered = true;
+      stopTimer();
+
+      const q = sessionQuestions[currentIdx];
+      const isCorrect = (userAnswer === q.a);
+
+      document.getElementById('btn-o').disabled = true;
+      document.getElementById('btn-x').disabled = true;
+      document.getElementById('skip-btn').style.display = 'none';
+
+      const feedbackBox = document.getElementById('feedback-box');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const bonusDetail = document.getElementById('bonus-detail');
+      const feedbackDesc = document.getElementById('feedback-desc');
+
+      if (isCorrect) {
+        combo++;
+        if (combo > maxCombo) maxCombo = combo;
+
+        const basePoints = 100;
+        const speedBonus = timeLeft * 10;
+        const comboBonus = combo >= 2 ? (combo - 1) * 50 : 0;
+        const earned = basePoints + speedBonus + comboBonus;
+        score += earned;
+
+        playCorrectSound();
+        flashScreen(true);
+        createSparkles(combo >= 2 ? '#ff7b00' : '#00ff9d');
+
+        feedbackBox.style.borderColor = '#00ff9d';
+        feedbackTitle.style.color = '#00ff9d';
+        feedbackTitle.textContent = `✨ 정답! (+${earned}점) ✨`;
+
+        let bonusParts = [`기본 ${basePoints}`];
+        if (speedBonus > 0) bonusParts.push(`스피드 +${speedBonus}`);
+        if (comboBonus > 0) bonusParts.push(`${combo}콤보 +${comboBonus}`);
+        bonusDetail.textContent = `[ ${bonusParts.join(' | ')} ]`;
+      } else {
+        combo = 0;
+        playWrongSound();
+        flashScreen(false);
+        createSparkles('#ff0055');
+
+        feedbackBox.style.borderColor = '#ff0055';
+        feedbackTitle.style.color = '#ff0055';
+        feedbackTitle.textContent = `💥 오답! 정답은 [${q.a ? 'O' : 'X'}] 입니다.`;
+        bonusDetail.textContent = '아쉽지만 콤보가 초기화되었습니다.';
+      }
+
+      feedbackDesc.textContent = q.desc;
+      feedbackBox.classList.add('show');
+      updateBadges();
+
+      const nextBtn = document.getElementById('next-btn');
+      nextBtn.textContent = currentIdx === sessionQuestions.length - 1 ? '결과 보기 ▶' : '다음 문제 ▶';
+      nextBtn.style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+      currentIdx++;
+      if (currentIdx < sessionQuestions.length) {
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      stopTimer();
+      playEndSound();
+      createSparkles('#ffe600');
+      showScreen('result-screen');
+      document.getElementById('final-score').textContent = `${score}점`;
+      document.getElementById('max-combo-text').textContent = `🔥 최대 연속 정답: ${maxCombo}콤보`;
+
+      const rankMsg = document.getElementById('rank-msg');
+      if (score >= 7000) {
+        rankMsg.textContent = '🏆 전설의 지구 수호자! 완벽해요!';
+      } else if (score >= 4500) {
+        rankMsg.textContent = '🌟 환경 지킴이 마스터! 훌륭해요!';
+      } else if (score >= 2200) {
+        rankMsg.textContent = '🌱 지구 응원단! 조금만 더 힘내요!';
+      } else {
+        rankMsg.textContent = '🔥 다시 도전해서 지구를 구해주세요!';
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('quiz-screen').classList.contains('active')) return;
+      if (!answered) {
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'o') checkAnswer(true);
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'x') checkAnswer(false);
+        if (e.key.toLowerCase() === 's') skipQuestion();
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        nextQuestion();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>길 위의 배려 밸런스 게임</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #182230;
+      --muted: #5c6b7f;
+      --line: #e3e9f1;
+      --care: #0ea5e9;
+      --care-soft: #e0f2fe;
+      --safety: #10b981;
+      --safety-soft: #d1fae5;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --shadow: 0 12px 32px rgba(24, 34, 48, 0.08);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, #e0f2fe 0%, transparent 42%),
+        radial-gradient(circle at 88% 12%, #dcfce7 0%, transparent 40%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .festival-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .step-counter {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 10px;
+      background: #edf2f7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--care), var(--safety));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .balance-strip {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .balance-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .lbl-care { color: #0284c7; }
+    .lbl-safety { color: #059669; }
+
+    .balance-bar {
+      height: 9px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bar-care {
+      background: var(--care);
+      width: 50%;
+      transition: width 0.28s ease;
+    }
+
+    .bar-safety {
+      background: var(--safety);
+      width: 50%;
+      transition: width 0.28s ease;
+    }
+
+    .scene-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f9fbfe 100%);
+      border: 1.5px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .scene-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .scene-topic {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--care-soft);
+      color: #0369a1;
+    }
+
+    .scene-topic.safety-badge {
+      background: var(--safety-soft);
+      color: #047857;
+    }
+
+    .scene-icon {
+      font-size: 1.7rem;
+      line-height: 1;
+    }
+
+    .scene-title {
+      margin: 0;
+      font-size: 1.22rem;
+      line-height: 1.38;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .scene-desc {
+      margin: 0;
+      font-size: 0.96rem;
+      line-height: 1.52;
+      color: var(--muted);
+    }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      min-height: 64px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      border: 2px solid #dbe4ef;
+      background: #ffffff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.38;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .choice-btn:hover {
+      border-color: #94a3b8;
+      background: #f8fafc;
+    }
+
+    .choice-btn:active {
+      transform: scale(0.985);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .choice-key {
+      flex: 0 0 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 0.92rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    .choice-text {
+      flex: 1;
+    }
+
+    .feedback-note {
+      min-height: 44px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      line-height: 1.4;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .hero-box {
+      background: linear-gradient(135deg, #eff6ff 0%, #ecfdf5 100%);
+      border: 1px solid #dbeafe;
+      border-radius: 20px;
+      padding: 22px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hero-emojis {
+      font-size: 2.1rem;
+      letter-spacing: 6px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: #334155;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .info-pill {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .info-pill strong {
+      display: block;
+      font-size: 1rem;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .info-pill span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .primary-btn {
+      width: 100%;
+      min-height: 60px;
+      border: none;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--accent) 0%, #0284c7 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.22);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.985);
+      opacity: 0.94;
+    }
+
+    .result-badge {
+      display: inline-block;
+      align-self: center;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .result-type {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .result-desc {
+      margin: 0;
+      font-size: 0.96rem;
+      line-height: 1.58;
+      color: #334155;
+      text-align: center;
+    }
+
+    .summary-list {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .summary-row span:first-child {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .summary-row span:last-child {
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    @media (max-width: 420px) {
+      .app {
+        padding: 18px 15px 20px;
+      }
+      .scene-title {
+        font-size: 1.14rem;
+      }
+      .choice-btn {
+        min-height: 60px;
+        font-size: 0.95rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-live="polite">
+    <!-- 시작 화면 -->
+    <section id="startScreen" class="screen active">
+      <div class="top-bar">
+        <span class="festival-tag">🚦 학교 축제 교통·배려 부스</span>
+        <span class="step-counter">15 상황 · 3지선다</span>
+      </div>
+
+      <div class="hero-box">
+        <div class="hero-emojis">🚸 👵 🛡️</div>
+        <h1 class="hero-title">길 위의 배려 밸런스</h1>
+        <p class="hero-sub">
+          횡단보도 안전과 교통약자 배려 사이에서<br />
+          나만의 선택 균형을 찾아보는 짧은 밸런스 게임입니다.
+        </p>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-pill">
+          <strong>15개</strong>
+          <span>생활 속 상황</span>
+        </div>
+        <div class="info-pill">
+          <strong>3개</strong>
+          <span>큰 터치 선택지</span>
+        </div>
+        <div class="info-pill">
+          <strong>NO 점수</strong>
+          <span>성향 균형 확인</span>
+        </div>
+      </div>
+
+      <div class="feedback-note">
+        정답과 오답, 점수가 없습니다. 지금 상황에 가장 어울리는 선택을 편하게 눌러 주세요!
+      </div>
+
+      <button id="startBtn" class="primary-btn" type="button" onclick="startGame()">게임 시작하기</button>
+    </section>
+
+    <!-- 게임 진행 화면 -->
+    <section id="gameScreen" class="screen">
+      <div class="top-bar">
+        <span class="festival-tag">🚦 교통·배려 밸런스</span>
+        <span id="stepText" class="step-counter">1 / 15</span>
+      </div>
+
+      <div class="progress-wrap">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <div class="balance-strip">
+        <div class="balance-labels">
+          <span class="lbl-care">🤝 약자 배려</span>
+          <span class="lbl-safety">🛡️ 보행 안전</span>
+        </div>
+        <div class="balance-bar">
+          <div id="barCare" class="bar-care"></div>
+          <div id="barSafety" class="bar-safety"></div>
+        </div>
+      </div>
+
+      <article class="scene-card">
+        <div class="scene-meta">
+          <span id="sceneTopic" class="scene-topic">횡단보도 안전</span>
+          <span id="sceneIcon" class="scene-icon">🚶</span>
+        </div>
+        <h2 id="sceneTitle" class="scene-title">상황 제목</h2>
+        <p id="sceneDesc" class="scene-desc">상황 설명이 여기에 표시됩니다.</p>
+      </article>
+
+      <div class="choices">
+        <button class="choice-btn" type="button" onclick="handleChoice(0)">
+          <span class="choice-key">A</span>
+          <span id="choice0" class="choice-text">선택지 1</span>
+        </button>
+        <button class="choice-btn" type="button" onclick="handleChoice(1)">
+          <span class="choice-key">B</span>
+          <span id="choice1" class="choice-text">선택지 2</span>
+        </button>
+        <button class="choice-btn" type="button" onclick="handleChoice(2)">
+          <span class="choice-key">C</span>
+          <span id="choice2" class="choice-text">선택지 3</span>
+        </button>
+      </div>
+
+      <div id="feedbackNote" class="feedback-note">
+        아래 세 가지 선택 중 하나를 터치해 다음 상황으로 넘어가세요.
+      </div>
+    </section>
+
+    <!-- 결과 화면 -->
+    <section id="resultScreen" class="screen">
+      <div class="top-bar">
+        <span class="festival-tag">🎉 15개 상황 완료</span>
+        <span class="step-counter">밸런스 리포트</span>
+      </div>
+
+      <div class="hero-box">
+        <div id="resultEmojis" class="hero-emojis">⚖️ 🤝 🛡️</div>
+        <span id="resultBadge" class="result-badge">나의 길 위 성향</span>
+        <h2 id="resultType" class="result-type">균형 잡힌 길동무</h2>
+        <p id="resultDesc" class="result-desc">설명</p>
+      </div>
+
+      <div class="balance-strip">
+        <div class="balance-labels">
+          <span id="finalCarePct" class="lbl-care">약자 배려 50%</span>
+          <span id="finalSafetyPct" class="lbl-safety">보행 안전 50%</span>
+        </div>
+        <div class="balance-bar">
+          <div id="finalBarCare" class="bar-care"></div>
+          <div id="finalBarSafety" class="bar-safety"></div>
+        </div>
+      </div>
+
+      <div class="summary-list">
+        <div class="summary-row">
+          <span>참여 상황 수</span>
+          <span>15개 완료</span>
+        </div>
+        <div class="summary-row">
+          <span>핵심 키워드</span>
+          <span id="resultKeywords">균형 · 눈맞춤 · 동행</span>
+        </div>
+      </div>
+
+      <button id="restartBtn" class="primary-btn" type="button" onclick="startGame()">다시 플레이하기</button>
+    </section>
+  </main>
+
+  <script>
+    const SCENES = [
+      {
+        topic: "횡단보도 안전",
+        isSafety: true,
+        icon: "🚦",
+        title: "초록불이 깜빡이기 시작했어요",
+        desc: "횡단보도 중간쯤 건너는 중 신호등이 점멸로 바뀌었습니다. 어떻게 움직일까요?",
+        choices: [
+          { text: "당황하지 않고 일정한 걸음으로 끝까지 안전하게 건넌다", care: 1, safety: 2, tip: "점멸 신호에서는 뛰기보다 침착하게 건너는 것이 안전합니다." },
+          { text: "옆에서 함께 건너는 어린아이 보폭에 맞춰 곁을 지켜준다", care: 2, safety: 1, tip: "작은 걸음에 맞춰 함께 건너면 시야와 안전을 함께 지킬 수 있어요." },
+          { text: "무조건 빠르게 뛰어서 남은 시간을 단축한다", care: 0, safety: 1, tip: "급하게 뛰면 발을 헛디디거나 주변을 못 볼 수 있습니다." }
+        ]
+      },
+      {
+        topic: "어르신 보행",
+        isSafety: false,
+        icon: "👵",
+        title: "보행기(유모차형)를 끄는 어르신",
+        desc: "턱이 살짝 높은 횡단보도 경계 앞에서 어르신이 바퀴를 올리려 애쓰고 계십니다.",
+        choices: [
+          { text: "다가가 바퀴를 함께 들어 올릴 수 있는지 정중히 여쭤본다", care: 2, safety: 1, tip: "도움을 주기 전 의사를 묻는 배려가 중요합니다." },
+          { text: "바퀴가 걸리지 않도록 주변에 지나가는 사람이 있는지 살핀다", care: 1, safety: 2, tip: "주변 동선을 살피는 것만으로도 큰 안전이 됩니다." },
+          { text: "바쁜 걸음이라도 한 걸음 멈춰 경계석 상태를 확인한다", care: 1, safety: 1, tip: "잠깐의 멈춤이 사고를 막는 첫걸음입니다." }
+        ]
+      },
+      {
+        topic: "시각장애인 안내",
+        isSafety: false,
+        icon: "🦯",
+        title: "점자블록 앞의 흰 지팡이 보행자",
+        desc: "신호 대기 중인 시각장애인 보행자가 방향을 가늠하며 서 계십니다.",
+        choices: [
+          { text: "갑자기 팔을 잡지 않고 말로 위치를 알려준 뒤 안내를 제안한다", care: 2, safety: 1, tip: "불쑥 잡지 않고 먼저 말로 알리는 것이 기본 에티켓입니다." },
+          { text: "점자블록 위에 놓인 짐이나 자전거가 있다면 치워 길을 연다", care: 1, safety: 2, tip: "점자블록은 보행자의 생명선이자 길잡이입니다." },
+          { text: "신호가 바뀌었을 때 소리나 말로 건널 시점을 알려드린다", care: 2, safety: 1, tip: "음향신호기가 없거나 시끄러울 때 큰 도움이 됩니다." }
+        ]
+      },
+      {
+        topic: "우회전·골목길",
+        isSafety: true,
+        icon: "↩️",
+        title: "횡단보도 앞 서행과 일시정지",
+        desc: "보행자 신호가 꺼졌지만, 횡단보도 근처에 사람이 서 있거나 다가오고 있습니다.",
+        choices: [
+          { text: "건너려는 사람이 있는지 확인하며 완전히 멈춰 기다린다", care: 1, safety: 2, tip: "횡단보도 앞에서는 '일단 멈춤'과 확인이 우선입니다." },
+          { text: "몸을 숙여 사각지대에 어린이나 반려동물이 없는지 본다", care: 1, safety: 2, tip: "낮은 키의 보행자는 차체나 담벼락에 쉽게 가려집니다." },
+          { text: "손짓이나 눈맞춤으로 먼저 건너가시도록 신호를 보낸다", care: 2, safety: 1, tip: "명확한 신호 교환은 보행자의 심리적 안정을 줍니다." }
+        ]
+      },
+      {
+        topic: "어린이 등하교",
+        isSafety: true,
+        icon: "🎒",
+        title: "학교 앞 횡단보도 대기 줄",
+        desc: "등교 시간, 횡단보도 연석 끝까지 가까이 서서 장난치는 친구들이 보입니다.",
+        choices: [
+          { text: "연석에서 한 걸음 뒤로 물러나 안전선 안에서 기다리자고 한다", care: 1, safety: 2, tip: "차도 경계에서 한 걸음 물러서는 습관이 안전을 지킵니다." },
+          { text: "시야가 좁은 친구들에게 좌우를 함께 살펴보자고 제안한다", care: 2, safety: 1, tip: "함께 확인하면 놓치기 쉬운 차량을 더 잘 볼 수 있습니다." },
+          { text: "신호등이 초록불로 바뀐 뒤에도 차가 멈췄는지 먼저 본다", care: 0, safety: 2, tip: "초록불이어도 멈춤 확인 후 출발하는 것이 안전합니다." }
+        ]
+      },
+      {
+        topic: "휠체어 이용자",
+        isSafety: false,
+        icon: "♿",
+        title: "경사로가 막힌 보도 구간",
+        desc: "보도 블록 보수 중이라 경사로 쪽에 자재가 놓여 휠체어가 지나가기 어렵습니다.",
+        choices: [
+          { text: "안전하게 우회할 수 있는 평탄한 경로를 함께 찾아 안내한다", care: 2, safety: 1, tip: "요철과 단차가 적은 길을 함께 찾는 것이 중요합니다." },
+          { text: "작업 구간 주변에 차량이나 전동킥보드가 가까이 오지 않는지 본다", care: 1, safety: 2, tip: "공사·정비 구간은 예상치 못한 이동 수단이 지나갈 수 있습니다." },
+          { text: "손잡이나 짐을 들어줄 일이 있는지 조심스럽게 묻는다", care: 2, safety: 0, tip: "무리하지 않는 범위에서 필요한 만큼만 돕는 것이 좋습니다." }
+        ]
+      },
+      {
+        topic: "비 오는 날 보행",
+        isSafety: true,
+        icon: "☔",
+        title: "우산을 쓴 채 횡단보도를 건널 때",
+        desc: "빗소리가 크고 우산 챙 때문에 옆과 위쪽 시야가 좁아진 상태입니다.",
+        choices: [
+          { text: "우산을 살짝 들어 시야를 확보하고 좌우를 두 번 살핀다", care: 1, safety: 2, tip: "비 오는 날엔 시야 확보와 제동거리 여유가 핵심입니다." },
+          { text: "우산이 좁은 길에서 다른 사람의 얼굴이나 몸에 닿지 않게 조절한다", care: 2, safety: 1, tip: "우산 끝과 챙 각도 조절은 빗길의 작은 배려입니다." },
+          { text: "미끄러운 페인트 구간을 피해서 밟는다", care: 0, safety: 2, tip: "젖은 도색 구간은 일반 바닥보다 미끄러울 수 있습니다." }
+        ]
+      },
+      {
+        topic: "임산부·영유아 동반",
+        isSafety: false,
+        icon: "🤱",
+        title: "버스 승하차와 계단·발판",
+        desc: "아기를 안은 보호자가 승강장에서 내리려 하는데 발판 간격이 넓습니다.",
+        choices: [
+          { text: "내릴 때까지 차분히 기다리며 발밑을 조심하시도록 살핀다", care: 2, safety: 1, tip: "재촉하지 않고 여유를 주는 것만으로도 큰 배려가 됩니다." },
+          { text: "승강장 가장자리에서 밀리지 않도록 뒤쪽 흐름을 조절한다", care: 1, safety: 2, tip: "밀림 사고를 막는 질서 있는 대기가 중요합니다." },
+          { text: "들고 있는 가방이나 짐이 있다면 대신 들어드릴지 여쭤본다", care: 2, safety: 0, tip: "한 손이 자유로워지면 균형을 잡기 훨씬 수월합니다." }
+        ]
+      },
+      {
+        topic: "스마트폰·이어폰",
+        isSafety: true,
+        icon: "🎧",
+        title: "횡단보도 앞에서의 집중",
+        desc: "음악을 들으며 메시지를 확인하다가 횡단보도 입구에 도착했습니다.",
+        choices: [
+          { text: "화면을 끄고 주머니에 넣은 뒤 귀를 기울이며 건넌다", care: 1, safety: 2, tip: "횡단보도에서는 눈과 귀를 모두 여는 것이 안전합니다." },
+          { text: "주변 보행자와 부딪히지 않도록 보행 속도와 방향을 맞춘다", care: 2, safety: 1, tip: "사람이 많은 길에서는 시선과 동선을 맞추는 게 좋습니다." },
+          { text: "건너기 전 3초간 주변 소리(경적·알림음 등)를 먼저 듣는다", care: 0, safety: 2, tip: "잠시 멈춰 듣는 습관이 위험을 미리 감지하게 합니다." }
+        ]
+      },
+      {
+        topic: "전동킥보드·자전거",
+        isSafety: true,
+        icon: "🛴",
+        title: "보도와 자전거도로가 맞닿은 길",
+        desc: "사람들이 걷는 보도 옆으로 개인형 이동장치나 자전거가 빠르게 지나갑니다.",
+        choices: [
+          { text: "보행자 구역에서는 속도를 줄이고 보행자를 최우선으로 양보한다", care: 2, safety: 2, tip: "보행자 우선 원칙은 안전과 배려가 만나는 지점입니다." },
+          { text: "걸어가는 중이라면 아이나 어르신이 안쪽에 걷도록 자리를 바꾼다", care: 2, safety: 1, tip: "차도·자전거길 반대쪽 안쪽에 걷게 하면 더 안전합니다." },
+          { text: "교차로와 모퉁이에서는 속도를 낮추고 시선을 넓게 둔다", care: 1, safety: 2, tip: "모퉁이는 양쪽 시야가 모두 제한되는 구간입니다." }
+        ]
+      },
+      {
+        topic: "야간·어두운 골목",
+        isSafety: true,
+        icon: "🌙",
+        title: "가로등이 드문 저녁 귀갓길",
+        desc: "해가 지면서 어두워졌고, 밝은 옷을 입지 않은 보행자도 눈에 잘 띄지 않습니다.",
+        choices: [
+          { text: "휴대폰 플래시나 밝은 소지품으로 내 위치를 알기 쉽게 한다", care: 1, safety: 2, tip: "어두운 길에서는 '보이게 하는 것'이 중요한 안전장치입니다." },
+          { text: "앞서 걷는 어르신이나 학생이 있다면 일정 거리를 두고 함께 간다", care: 2, safety: 1, tip: "주변에 사람이 있다는 느낌만으로도 안심이 될 때가 많습니다." },
+          { text: "골목길 모퉁이마다 멈춰 서서 좌우를 확인한 뒤 지난다", care: 0, safety: 2, tip: "어두울수록 모퉁이에서의 멈춤 확인이 필수입니다." }
+        ]
+      },
+      {
+        topic: "대중교통 좌석·승강장",
+        isSafety: false,
+        icon: "🚇",
+        title: "교통약자 배려석과 승차 대기",
+        desc: "지하철이나 버스 문이 열리려 할 때, 몸이 불편해 보이는 승객이 가까이 서 있습니다.",
+        choices: [
+          { text: "먼저 탑승해 자리를 안내하거나 편히 앉으실 수 있도록 배려한다", care: 2, safety: 0, tip: "작은 양보가 이동 과정 전체를 훨씬 편안하게 만듭니다." },
+          { text: "문이 열리고 닫힐 때 옷이나 가방이 끼지 않도록 주변을 살핀다", care: 1, safety: 2, tip: "승하차 순간의 끼임과 균형 잃음을 함께 조심해야 합니다." },
+          { text: "출입구 앞을 막지 않고 안쪽으로 이동해 공간을 만든다", care: 2, safety: 1, tip: "통로 공간을 넓히면 모두가 안전하게 타고 내릴 수 있습니다." }
+        ]
+      },
+      {
+        topic: "단차·공사 구간",
+        isSafety: true,
+        icon: "🚧",
+        title: "보도 일부가 좁아진 구간",
+        desc: "정비 작업으로 인도가 좁아져 맞은편에서 오는 사람과 마주쳤습니다.",
+        choices: [
+          { text: "넓은 쪽에서 잠시 멈춰 서서 좁은 길을 먼저 지나가시게 한다", care: 2, safety: 1, tip: "좁은 구간에서의 양보는 충돌을 막는 따뜻한 매너입니다." },
+          { text: "발밑의 자재나 전선, 턱 높이를 살피며 한 걸음씩 조심한다", care: 1, safety: 2, tip: "좁은 길일수록 발밑 장애물 확인이 중요합니다." },
+          { text: "차도로 내려서지 않고 안전한 보도 범위 안에서만 이동한다", care: 0, safety: 2, tip: "좁다고 차도로 내려서는 행동은 매우 위험합니다." }
+        ]
+      },
+      {
+        topic: "함께 건너기",
+        isSafety: false,
+        icon: "🤝",
+        title: "걸음이 느린 친구나 가족과 함께",
+        desc: "같이 길을 건너는 일행의 걸음이 평소보다 느린 날입니다.",
+        choices: [
+          { text: "앞서 가지 않고 옆에서 속도를 맞추며 끝까지 함께 건넌다", care: 2, safety: 1, tip: "보폭을 맞추는 동행은 가장 든든한 배려입니다." },
+          { text: "차도 쪽에 서서 차가 멈췄는지 먼저 확인하며 지켜본다", care: 1, safety: 2, tip: "차도 쪽 방어 위치에 서는 것만으로도 안전이 높아집니다." },
+          { text: "미끄러운 바닥이나 배수구 덮개를 피해 걸을 수 있도록 알려준다", care: 2, safety: 1, tip: "작은 위험 요소를 미리 짚어주면 훨씬 안심할 수 있어요." }
+        ]
+      },
+      {
+        topic: "마무리 습관",
+        isSafety: true,
+        icon: "✨",
+        title: "오늘 길 위에서 남길 한 걸음",
+        desc: "집이나 목적지에 도착하기 전, 나만의 교통·배려 습관을 떠올려 봅니다.",
+        choices: [
+          { text: "급한 마음보다 '한 번 더 살피고 한 걸음 양보하기'를 기억한다", care: 2, safety: 2, tip: "여유와 관찰이 만나면 모두가 안전한 길이 됩니다." },
+          { text: "길에서 마주친 약자의 이동 흐름을 방해하지 않도록 늘 조심한다", care: 2, safety: 1, tip: "일상의 작은 배려가 모여 따뜻한 거리를 만듭니다." },
+          { text: "신호와 시야 확인을 습관화해 내 안전부터 단단히 지킨다", care: 1, safety: 2, tip: "스스로를 안전하게 지키는 습관도 주변을 돕는 힘입니다." }
+        ]
+      }
+    ];
+
+    let currentIndex = 0;
+    let careScore = 0;
+    let safetyScore = 0;
+
+    const startScreen = document.getElementById("startScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const resultScreen = document.getElementById("resultScreen");
+
+    const stepText = document.getElementById("stepText");
+    const progressFill = document.getElementById("progressFill");
+    const barCare = document.getElementById("barCare");
+    const barSafety = document.getElementById("barSafety");
+
+    const sceneTopic = document.getElementById("sceneTopic");
+    const sceneIcon = document.getElementById("sceneIcon");
+    const sceneTitle = document.getElementById("sceneTitle");
+    const sceneDesc = document.getElementById("sceneDesc");
+    const choice0 = document.getElementById("choice0");
+    const choice1 = document.getElementById("choice1");
+    const choice2 = document.getElementById("choice2");
+    const feedbackNote = document.getElementById("feedbackNote");
+
+    function showScreen(target) {
+      [startScreen, gameScreen, resultScreen].forEach((el) => {
+        el.classList.toggle("active", el === target);
+      });
+    }
+
+    function updateBalanceBar() {
+      const total = careScore + safetyScore;
+      const carePct = total === 0 ? 50 : Math.round((careScore / total) * 100);
+      const safetyPct = 100 - carePct;
+      barCare.style.width = `${carePct}%`;
+      barSafety.style.width = `${safetyPct}%`;
+    }
+
+    function renderScene() {
+      const scene = SCENES[currentIndex];
+      stepText.textContent = `${currentIndex + 1} / ${SCENES.length}`;
+      progressFill.style.width = `${(currentIndex / SCENES.length) * 100}%`;
+
+      sceneTopic.textContent = scene.topic;
+      sceneTopic.classList.toggle("safety-badge", Boolean(scene.isSafety));
+      sceneIcon.textContent = scene.icon;
+      sceneTitle.textContent = scene.title;
+      sceneDesc.textContent = scene.desc;
+
+      choice0.textContent = scene.choices[0].text;
+      choice1.textContent = scene.choices[1].text;
+      choice2.textContent = scene.choices[2].text;
+    }
+
+    function startGame() {
+      currentIndex = 0;
+      careScore = 0;
+      safetyScore = 0;
+      feedbackNote.textContent = "아래 세 가지 선택 중 하나를 터치해 다음 상황으로 넘어가세요.";
+      updateBalanceBar();
+      renderScene();
+      showScreen(gameScreen);
+    }
+
+    function handleChoice(idx) {
+      const scene = SCENES[currentIndex];
+      const picked = scene.choices[idx];
+      if (!picked) return;
+
+      careScore += picked.care;
+      safetyScore += picked.safety;
+      updateBalanceBar();
+      feedbackNote.textContent = `💡 ${picked.tip}`;
+
+      currentIndex += 1;
+      if (currentIndex < SCENES.length) {
+        renderScene();
+      } else {
+        progressFill.style.width = "100%";
+        renderResult();
+        showScreen(resultScreen);
+      }
+    }
+
+    function renderResult() {
+      const total = Math.max(1, careScore + safetyScore);
+      const carePct = Math.round((careScore / total) * 100);
+      const safetyPct = 100 - carePct;
+      const diff = carePct - safetyPct;
+
+      document.getElementById("finalCarePct").textContent = `약자 배려 ${carePct}%`;
+      document.getElementById("finalSafetyPct").textContent = `보행 안전 ${safetyPct}%`;
+      document.getElementById("finalBarCare").style.width = `${carePct}%`;
+      document.getElementById("finalBarSafety").style.width = `${safetyPct}%`;
+
+      const resultEmojis = document.getElementById("resultEmojis");
+      const resultBadge = document.getElementById("resultBadge");
+      const resultType = document.getElementById("resultType");
+      const resultDesc = document.getElementById("resultDesc");
+      const resultKeywords = document.getElementById("resultKeywords");
+
+      if (Math.abs(diff) <= 10) {
+        resultEmojis.textContent = "⚖️ 🤝 🛡️";
+        resultBadge.textContent = "균형 밸런스 타입";
+        resultType.textContent = "균형 잡힌 길동무";
+        resultDesc.textContent =
+          "상황을 살피는 안전 감각과 주변 사람의 걸음을 헤아리는 배려심이 고르게 어우러져 있어요. 길 위에서 가장 믿음직한 균형을 보여줍니다.";
+        resultKeywords.textContent = "균형 · 눈맞춤 · 동행";
+      } else if (diff > 10) {
+        resultEmojis.textContent = "🤝 👵 💙";
+        resultBadge.textContent = "배려 중심 타입";
+        resultType.textContent = "따뜻한 길 위 동행자";
+        resultDesc.textContent =
+          "어르신, 어린이, 장애인 등 이동이 불편할 수 있는 이웃의 입장을 먼저 떠올리는 성향이에요. 작은 말 한마디와 양보로 길의 온도를 높입니다.";
+        resultKeywords.textContent = "공감 · 양보 · 세심함";
+      } else {
+        resultEmojis.textContent = "🛡️ 🚦 💚";
+        resultBadge.textContent = "안전 중심 타입";
+        resultType.textContent = "든든한 보행 수호자";
+        resultDesc.textContent =
+          "신호, 시야, 사각지대, 발밑 위험 요소를 꼼꼼히 확인하는 성향이에요. 차분한 관찰과 원칙 준수로 주변 사람들의 안전까지 지켜냅니다.";
+        resultKeywords.textContent = "관찰 · 멈춤확인 · 침착함";
+      }
+    }
+  </script>
+</body>
+</html>
