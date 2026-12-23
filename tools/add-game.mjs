@@ -29,6 +29,9 @@ html = html.replace(/<script\b([^>]*)\bsrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/s
 });
 for (const m of html.matchAll(/<(?:img|audio|video|source)\b[^>]*\bsrc\s*=\s*["']([^"']+)/gi)) if (isLocal(m[1])) warn.push(m[1]);
 for (const m of html.matchAll(/["'`]([\w./-]+\.(?:png|jpe?g|gif|webp|svg|mp3|wav|ogg|glb|gltf|json))["'`]/gi)) if (isLocal(m[1])) warn.push(m[1]);
+// tools/hooks/{id}.js 가 있으면 끝에 덧붙인다(점수 보내기 등)
+const hook = new URL(`./hooks/${id}.js`, import.meta.url);
+if (existsSync(hook)) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => `<script>\n${readFileSync(hook, 'utf8')}</script>\n</body>`);
 const out = new URL(`../games/${id}.txt`, import.meta.url);
 writeFileSync(out, html);
 console.log(`저장: games/${id}.txt (${Math.round(Buffer.byteLength(html) / 1024)}KB)`);

@@ -15,7 +15,9 @@
       ],
       "scoreOrder": "high",
       "scoreUnit": "점",
-      "updatedAt": "2026-12-23"
+      "updatedAt": "2026-12-23-2",
+      "scoreMin": 1,
+      "scoreMax": 5000
     },
     {
       "id": "meteor-dodge",
@@ -31,7 +33,9 @@
       ],
       "scoreOrder": "high",
       "scoreUnit": "점",
-      "updatedAt": "2026-12-23"
+      "updatedAt": "2026-12-23",
+      "scoreMin": 1,
+      "scoreMax": 50000
     },
     {
       "id": "one-to-25",
@@ -47,7 +51,10 @@
       ],
       "scoreOrder": "low",
       "scoreUnit": "초",
-      "updatedAt": "2026-12-23"
+      "updatedAt": "2026-12-23",
+      "scoreMin": 4,
+      "scoreMax": 600,
+      "scoreDecimals": 2
     }
   ]
 }

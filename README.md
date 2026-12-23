@@ -40,7 +40,27 @@ node tools/add-game.mjs "게임 폴더 경로" 게임-id
 
 다른 사이트에 있는 게임은 `"type": "link"`와 `"url": "https://..."`를 씁니다. 화면 안에서 열리지 않는 사이트는 `"openMode": "tab"`을 더합니다.
 
-### 4. 올리기
+### 4. 랭킹에 참여시키기(선택)
+
+게임이 끝나는 곳에 아래 한 줄을 넣습니다. `note`는 캐릭터 이름처럼 순위 옆에 보일 말이며 빼도 됩니다.
+
+```js
+parent.postMessage({ type: 'arcade-score', score: 1234, note: '휠체어' }, '*');
+```
+
+그리고 `games.json`의 게임 정보에 점수 규칙을 더합니다.
+
+```json
+"scoreOrder": "high",
+"scoreUnit": "점",
+"scoreMin": 1,
+"scoreMax": 50000,
+"scoreDecimals": 0
+```
+
+`scoreOrder`는 점수가 높을수록 좋으면 `high`, 시간처럼 낮을수록 좋으면 `low`입니다. `scoreMin`과 `scoreMax`를 벗어난 점수는 받지 않습니다. 원본 게임을 고치기 어려우면 `tools/hooks/게임-id.js`에 코드를 두면 합칠 때 덧붙습니다.
+
+### 5. 올리기
 
 바뀐 파일을 커밋해 푸시하면 몇 분 안에 반영됩니다. 깃허브 웹 화면의 **Add file → Upload files**로 올려도 됩니다.
 
@@ -51,6 +71,8 @@ node test/dev-server.mjs 8790
 ```
 
 브라우저에서 http://localhost:8790 을 엽니다.
+
+이때 랭킹은 실제 서버가 아니라 가짜 점수로 동작합니다. 점수 서버 점검은 `node test/gas-test.cjs`로 합니다. 랭킹 서버를 연결하는 방법은 [랭킹_연결방법.md](랭킹_연결방법.md)에 있습니다.
 
 ## 게임이 실행되는 방식
 
