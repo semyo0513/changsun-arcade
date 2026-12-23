@@ -413,6 +413,7 @@ getOwnPropertyDescriptor:function(t,k){return m.has(k)?{value:m.get(k),writable:
 ['localStorage','sessionStorage'].forEach(function(n){try{Object.defineProperty(window,n,{value:mk(),configurable:true})}catch(e){}});
 try{var c='';Object.defineProperty(document,'cookie',{get:function(){return c},set:function(){},configurable:true})}catch(e){}
 addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented)parent.postMessage({type:'arcade-exit'},'*')});
+addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(function(){parent.postMessage({type:'arcade-ready'},'*')})})});
 })();<\/script>`;
 function withShim(html) {
   html = html.replace(/^\uFEFF/, '');
@@ -492,7 +493,11 @@ async function runGame(g) {
     if (run !== state.run) return; // 불러오는 사이에 나갔다
     f.setAttribute('sandbox', sandbox); f.srcdoc = withShim(html);
   }
-  f.addEventListener('load', () => { if (run === state.run) { stageMsg.hidden = true; if (!document.querySelector('dialog[open]')) f.focus(); } });
+  // 다 읽은 뒤에도 첫 장면까지 몇 초 걸릴 수 있다. 업로드 게임은 첫 장면을 알려 올 때(arcade-ready)까지 준비 문구를 둔다.
+  let loaded = false, drawn = g.type === 'link';
+  const reveal = () => { if (run !== state.run || stageMsg.hidden) return; stageMsg.hidden = true; if (!document.querySelector('dialog[open]')) f.focus(); };
+  f.addEventListener('load', () => { loaded = true; if (drawn) reveal(); else setTimeout(reveal, 5000); });
+  state.ready = () => { drawn = true; if (loaded) reveal(); };
   state.frame = f; stage.append(f);
   stage.append(stageMsg); // 준비 문구를 게임 위에 두었다가 다 열리면 치운다
 }
@@ -501,6 +506,7 @@ function askExit() { if (!play.hidden && !$('exitBox').open) { if (state.frame) 
 addEventListener('message', e => {
   if (!state.frame || e.source !== state.frame.contentWindow || !e.data) return;
   if (e.data.type === 'arcade-exit') askExit();
+  if (e.data.type === 'arcade-ready') state.ready();
   if (e.data.type === 'arcade-score') gotScore(e.data);
 });
 addEventListener('hashchange', route);
