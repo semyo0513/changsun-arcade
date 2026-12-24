@@ -96,6 +96,7 @@ kbd.a{background:#17784a} kbd.b{background:#c92c2f}
 .boardTop .right{margin-left:auto}
 #boardMsg{padding:20px var(--gap);font-size:18px}
 #boardMsg p{margin:0 0 16px}
+#boardLocal{margin:0;padding:0 var(--gap) 14px;font-size:16px;color:var(--soft)}
 #rows{list-style:none;margin:0;padding:0 var(--gap) 30px;display:grid;gap:10px;flex:1;align-content:start}
 .line{display:grid;grid-template-columns:150px minmax(130px,1fr) repeat(3,minmax(0,1.15fr));align-items:center;gap:0 20px;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;background:#1b2856;text-align:left;min-height:92px}
 .line:hover{background:#253469}
@@ -230,6 +231,7 @@ dialog button:disabled{opacity:.55;cursor:default}
     </div>
     <button class="plain right" id="btnShow">큰 화면으로 보기</button>
   </div>
+  <p id="boardLocal" hidden>이 기기에서 세운 기록만 보입니다. 다른 기기의 기록은 합쳐지지 않습니다.</p>
   <div id="boardMsg" role="status" hidden></div>
   <ul id="rows"></ul>
 </section>
@@ -287,7 +289,7 @@ const CONFIG = {
   GAMES_URL: 'games.json',   // 공개 게임 목록
   GAME_DIR: 'games/',        // 게임 본문(.txt)이 있는 폴더
   SITE_URL: '',              // QR에 쓸 주소. 비워 두면 현재 주소를 사용
-  GAS_URL: '',               // 점수 서버(구글 웹 앱) 주소. 비워 두면 랭킹 기능이 보이지 않는다
+  GAS_URL: '',               // 점수 서버(구글 웹 앱) 주소. 비워 두면 랭킹을 각 기기에만 저장한다
   SHOW_SEC: 9                // 랭킹 큰 화면에서 게임이 바뀌는 간격(초)
 };
 
@@ -323,7 +325,7 @@ function cleanGame(g) {
   if (type === 'link' && !url) return null;
   const num = (v, d) => typeof v === 'number' && isFinite(v) ? v : d;
   const tab = type === 'link' && g.openMode === 'tab';
-  const score = !tab && (g.scoreOrder === 'high' || g.scoreOrder === 'low') ? { unit: String(g.scoreUnit || ''), decimals: Math.max(0, Math.min(3, num(g.scoreDecimals, 0))), min: num(g.scoreMin, 0), max: num(g.scoreMax, 1000000) } : null;
+  const score = !tab && (g.scoreOrder === 'high' || g.scoreOrder === 'low') ? { low: g.scoreOrder === 'low', unit: String(g.scoreUnit || ''), decimals: Math.max(0, Math.min(3, num(g.scoreDecimals, 0))), min: num(g.scoreMin, 0), max: num(g.scoreMax, 1000000) } : null;
   return { id: g.id, score, title: String(g.title), desc: String(g.desc || ''), author: String(g.author || ''), type, url,
     openMode: g.openMode === 'tab' ? 'tab' : 'embed', cover: safeCover(g.cover),
     controls: Array.isArray(g.controls) ? g.controls : [], updatedAt: String(g.updatedAt || '') };
@@ -524,13 +526,14 @@ const clientId = store.get('arcade-client') || uid(); store.set('arcade-client',
 const board = { data: null, at: 0, period: 'today', error: '', busy: null, timer: 0, turn: 0, tick: 0 };
 let pending = null; // 아직 올리지 않은 점수
 
-function rankOn() { return !!API && state.games.some(g => g.score); }
+function rankOn() { return state.games.some(g => g.score); }
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const fmt = (g, s) => s.toLocaleString('ko-KR', { minimumFractionDigits: g.score.decimals, maximumFractionDigits: g.score.decimals }) + g.score.unit;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // 연결 실패나 혼잡이면 간격을 늘려 다시 시도한다. 등록은 sid가 같아 두 번 저장되지 않는다.
 async function api(action, body) {
+  if (!API) return localApi(action, body);
   for (let n = 0; ; n++) {
     let err;
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
@@ -548,6 +551,37 @@ async function api(action, body) {
   }
 }
 
+/* 점수 서버를 연결하기 전에 쓰는 랭킹. 이 브라우저에만 저장하며, 순위 규칙은 gas/Code.gs의 rankAll_과 같다. */
+const LOCAL_KEY = 'arcade-scores', LOCAL_MAX = 3000;
+const BLOCKED = ['시발', '씨발', '씨빨', '병신', '븅신', '개새', '새끼', '지랄', '좆', '존나', '섹스', '자지', '보지', '느금', '니애미', '한남', '한녀', 'fuck', 'shit', 'bitch', 'sex', 'nigger'];
+function localRows() { try { const a = JSON.parse(store.get(LOCAL_KEY)); return Array.isArray(a) ? a.filter(r => r && typeof r.n === 'string' && isFinite(r.s) && isFinite(r.t)) : []; } catch { return []; } }
+function localRanks(rows) {
+  const day = t => Math.floor((t + 9 * 3600000) / 86400000), week = d => Math.floor((d + 3) / 7), today = day(Date.now()), out = {};
+  for (const g of ranked()) {
+    const better = (a, b) => g.score.low ? a < b : a > b, mine = rows.filter(r => r.g === g.id && r.s >= g.score.min && r.s <= g.score.max);
+    const top = ok => { const m = new Map(); for (const r of mine) { const o = m.get(r.n); if (ok(day(r.t)) && (!o || better(r.s, o.s) || (r.s === o.s && r.t < o.t))) m.set(r.n, r); } return [...m.values()].sort((a, b) => a.s === b.s ? a.t - b.t : better(a.s, b.s) ? -1 : 1); };
+    out[g.id] = { today: top(d => d === today), week: top(d => week(d) === week(today)), all: top(() => true) };
+  }
+  return out;
+}
+async function localApi(action, body) {
+  let rows = localRows();
+  if (action === 'submit') {
+    const n = body.nickname.normalize('NFC').replace(/\s+/g, ' ').trim(), flat = n.toLowerCase().replace(/[ _]/g, '');
+    if (!flat || n.length > 10 || !/^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ ]+$/.test(n)) throw new Error('닉네임에는 한글, 영문, 숫자만 쓸 수 있습니다.');
+    if (BLOCKED.some(w => flat.includes(w))) throw new Error('쓸 수 없는 낱말이 들어 있습니다. 다른 닉네임을 써 주세요.');
+    rows = [...rows, { g: body.gameId, n, m: body.note, s: body.score, t: Date.now() }].slice(-LOCAL_MAX);
+    const text = JSON.stringify(rows); store.set(LOCAL_KEY, text);
+    if (store.get(LOCAL_KEY) !== text) throw new Error('이 브라우저에 기록을 저장할 수 없습니다. 시크릿 모드인지 확인하세요.');
+    body = { ...body, nickname: n };
+  }
+  const ranks = localRanks(rows), data = { games: {} };
+  for (const id in ranks) { data.games[id] = {}; for (const p in PERIODS) data.games[id][p] = ranks[id][p].slice(0, 10); }
+  if (action !== 'submit') return data;
+  const place = p => ranks[body.gameId][p].findIndex(x => x.n === body.nickname) + 1, all = place('all');
+  return { rank: { today: place('today'), week: place('week'), all, best: ranks[body.gameId].all[all - 1].s }, board: data };
+}
+
 function setScore(p) {
   pending = p; $('btnScore').hidden = !p; $('bar').classList.toggle('scored', !!p);
   const g = state.games[state.index];
@@ -555,7 +589,7 @@ function setScore(p) {
 }
 function gotScore(d) {
   const g = state.games[state.index];
-  if (!API || !g?.score || typeof d.score !== 'number' || !isFinite(d.score) || $('scoreBox').open) return;
+  if (!g?.score || typeof d.score !== 'number' || !isFinite(d.score) || $('scoreBox').open) return;
   const k = 10 ** g.score.decimals, score = Math.round(d.score * k) / k;
   if (score < g.score.min || score > g.score.max) return;
   setScore({ game: g, score, note: typeof d.note === 'string' ? d.note.slice(0, 12) : '', sid: uid() });
@@ -648,6 +682,7 @@ function openBoard() {
 $('tabs').onclick = e => { const p = e.target.dataset.period; if (p) { board.period = p; drawBoard(); } };
 $('btnRank').onclick = () => { location.hash = 'rank'; };
 $('btnBoardBack').onclick = exitGame;
+$('boardLocal').hidden = !!API;
 setInterval(() => { if (rankOn() && !document.hidden && (!boardView.hidden || !showView.hidden)) loadBoard(); }, 60000);
 
 /* ===== 큰 화면: 게임을 번갈아 보여 준다 ===== */
@@ -670,7 +705,7 @@ function drawShow() {
     const li = el('li'), n = el('span', 'n', r.n); if (r.m) n.append(el('span', '', r.m));
     li.append(medal(i), n, el('b', '', fmt(g, r.s))); return li;
   }) : [el('li', 'none', board.data ? '첫 기록을 남겨 보세요' : board.error || '랭킹을 불러오는 중')]));
-  $('showQr').replaceChildren(qrSvg(gameUrl(g)), '찍어서 도전하기');
+  $('showQr').replaceChildren(qrSvg(gameUrl(g)), API ? '찍어서 도전하기' : '찍어서 게임하기');
 }
 
 /* ===== 전체 화면 ===== */
