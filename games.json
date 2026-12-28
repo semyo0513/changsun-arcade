@@ -1,7 +1,22 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-28",
   "games": [
+    {
+      "id": "cs-kit-game",
+      "title": "심해 연구소",
+      "desc": "방을 만들고 친구들과 눈싸움, 잠수정 레이스, 크라켄 대습격 등 6가지 게임을 함께하세요. 문제를 풀면 눈덩이와 부스터가 채워집니다.",
+      "author": "창순기획",
+      "type": "link",
+      "url": "https://semyo0513.github.io/changsun-arcade/apps/cs-kit-game/",
+      "openMode": "tab",
+      "cover": "covers/cs-kit-game.jpg",
+      "controls": [
+        "keyboard",
+        "touch"
+      ],
+      "updatedAt": "2026-12-28"
+    },
     {
       "id": "modu-participation",
       "title": "모두의 사회참여",

@@ -64,6 +64,16 @@ parent.postMessage({ type: 'arcade-score', score: 1234, note: '휠체어' }, '*'
 
 바뀐 파일을 커밋해 푸시하면 몇 분 안에 반영됩니다. 깃허브 웹 화면의 **Add file → Upload files**로 올려도 됩니다.
 
+## 심해 연구소 다시 복사하기
+
+`apps/cs-kit-game/`은 [cs-kit-game](https://github.com/semyo0513/cs-kit-game)을 복사해 만든 것입니다. 원본을 고친 뒤 원본 폴더에서 `npm ci`를 하고 아래 명령을 실행하면 다시 복사합니다. 직접 고친 내용은 덮어써지므로 `tools/add-cs-kit.mjs`를 고치세요.
+
+```
+node tools/add-cs-kit.mjs "cs-kit-game 폴더 경로"
+```
+
+게임 연결에는 원본과 같은 파이어베이스를 쓰며, 설정은 `apps/cs-kit-game/firebase-config.json`에 있습니다.
+
 ## 내 컴퓨터에서 확인
 
 ```
