@@ -135,3 +135,9 @@ mark{display:inline-block;white-space:nowrap;font:15px/1 system-ui,sans-serif;ba
 .seat{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px}.seat #name{max-width:240px}.seat #name:disabled{opacity:.45}
 .route .sea{height:34vh;min-height:220px}.route .cross{grid-template-rows:repeat(3,minmax(66px,10vh))}
 @media(min-width:900px){.route{display:grid;grid-template-columns:1.3fr 1fr;align-items:center}.route .sea{height:calc(100vh - 150px)}.route .cross{width:100%;grid-template-rows:repeat(3,minmax(80px,17vh))}}
+.gate h2{margin:22px 0 8px}.gate h2+form{margin-top:0}
+.roomlist{display:grid;gap:10px}.roomlist button{background:var(--deep);border:2px solid #2f6b7c;padding:8px}.roomlist button:hover:enabled{border-color:var(--teal)}.roomlist button:disabled{opacity:.55}
+.roomlist button,.chosen{display:flex;align-items:center;gap:14px;text-align:left}
+.roomlist .art,.chosen .art{flex:none;width:112px;border-radius:10px;overflow:hidden;line-height:0}.roomlist .art svg,.chosen .art svg{width:100%;height:auto;display:block}
+.about{display:grid;font:16px/1.4 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.about b{font-size:21px}.about small{font-size:15px;color:var(--dim)}.about .wait{color:var(--teal);max-width:none;margin:0;padding:0;text-align:left}
+.none{color:var(--dim)}
