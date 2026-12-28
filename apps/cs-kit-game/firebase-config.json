@@ -1,0 +1,9 @@
+{
+  "apiKey": "AIzaSyCi4eiSJOVbS_ZhgcCn88LDlDBhdSsWfuc",
+  "appId": "1:635037339663:web:6723fb54df585edf7b137a",
+  "authDomain": "cs-kit-game.firebaseapp.com",
+  "databaseURL": "https://cs-kit-game-default-rtdb.asia-southeast1.firebasedatabase.app",
+  "messagingSenderId": "635037339663",
+  "projectId": "cs-kit-game",
+  "storageBucket": "cs-kit-game.firebasestorage.app"
+}

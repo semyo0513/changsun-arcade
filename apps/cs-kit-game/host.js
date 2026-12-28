@@ -1,5 +1,7 @@
+import { h, app, show, toast, store, connect, LABS, labIcon, stars, Clock, runLive, liveFrame, endLive, preload, podium } from './common.js';
+import { setup, playing, playRound } from './play.js';
+import { seaMap } from './map.js';
 import { enter } from './main.js';
-import { h, app, show, toast, store, connect, LABS, labIcon, stars, Clock, path2d, runLive, liveFrame, endLive, preload, podium } from './common.js';
 
 const KEY = 'cs-lab-host';
 const clock = new Clock();
@@ -14,6 +16,8 @@ let ownText = '';
 let creating = false;
 let locked = false;
 let pass = '';
+let myName = '';
+let join = true;
 
 const send = connect({
   onOpen() { const r = store.get(KEY); if (r) send({ t: 'host', ...r }); },
@@ -49,12 +53,15 @@ function choose() {
   state = null;
   const own = h('textarea', { id: 'own', value: ownText, rows: 6, oninput: () => { ownText = own.value; }, placeholder: '수도는?\t부산\t서울\t대전\t광주\t2\t서울특별시예요.' });
   const code = h('input', { id: 'pass', type: 'password', autocomplete: 'current-password', value: pass, oninput: () => { pass = code.value; } });
+  const name = h('input', { id: 'name', maxLength: 12, autocomplete: 'off', placeholder: '이름', value: myName, disabled: !join, oninput: () => { myName = name.value; } });
+  const joining = h('input', { id: 'join', type: 'checkbox', checked: join, onchange: () => { join = joining.checked; name.disabled = !join; } });
   const make = h('button', { className: 'go', onclick: () => {
     if (!gameId) return toast('먼저 게임을 골라 주세요.');
     if (useOwn && !ownText.trim()) return toast('문제를 붙여넣어 주세요.');
     if (locked && !pass) { toast('선생님 암호를 입력해 주세요.'); return code.focus(); }
+    if (join && !name.value.trim()) { toast('내 이름을 입력해 주세요.'); return name.focus(); }
     if (creating) return;
-    creating = send({ t: 'create', game: gameId, set: useOwn ? ownText : undefined, pass: locked ? pass : undefined });
+    creating = send({ t: 'create', game: gameId, set: useOwn ? ownText : undefined, pass: locked ? pass : undefined, name: join ? name.value : undefined });
     make.disabled = creating;
   } }, '게임 개설하기');
   const cards = games.map((g) => h('button', { className: 'game', ariaPressed: String(g.id === gameId), onclick: (e) => {
@@ -69,7 +76,10 @@ function choose() {
     h('div', { className: 'games' }, cards),
     h('h2', {}, '풀 문제'),
     h('div', { className: 'sets' }, radio(`${sample.title} (${sample.count}문제)`, false), radio('내 문제 붙여넣기', true)),
-    panel, locked && h('label', { className: 'pass' }, '선생님 암호', code), make,
+    panel, h('h2', {}, '방장도 함께하기'),
+    h('div', { className: 'seat' }, h('label', { htmlFor: 'name' }, '내 이름'), name, h('label', { className: 'pick' }, joining, '나도 게임에 참여하기')),
+    h('p', { className: 'help' }, '교실 앞 큰 화면에 전체 모습만 띄우려면 참여하기를 끄세요.'),
+    locked && h('label', { className: 'pass' }, '선생님 암호', code), make,
     h('p', {}, h('button', { type: 'button', className: 'plain', onclick: () => enter('student') }, '방 번호로 입장하기'))));
 }
 
@@ -81,7 +91,7 @@ function lobby(fresh) {
     show(h('section', { className: 'lobby' },
       h('div', { className: 'ticket' },
         h('img', { src: room.qr, alt: '학생 입장 QR 코드' }),
-        h('div', {}, h('p', {}, '이 주소로 들어와 방 번호를 입력하세요'), h('p', { className: 'url' }, room.url.replace(/^https?:\/\/|\?.*$/g, '')), h('strong', {}, room.code.slice(0, 3), ' ', room.code.slice(3)))),
+        h('div', {}, h('p', {}, '이 주소로 들어와 방 번호를 입력하세요'), h('p', { className: 'url' }, room.url.replace(/^https?:\/\/|\/?\?.*$/g, '')), h('strong', {}, room.code.slice(0, 3), ' ', room.code.slice(3)))),
       h('div', { className: 'crew' }, h('h2', { className: 'count' }), h('ul', { className: 'names' })),
       h('footer', {},
         h('label', {}, '게임 ', h('select', { id: 'game', onchange: (e) => send({ t: 'game', game: e.target.value }) }, games.map((g) => h('option', { value: g.id }, g.title)))),
@@ -100,8 +110,8 @@ function lobby(fresh) {
   list.dataset.sig = sig;
   const had = new Set([...list.children].map((li) => li.dataset.id));
   list.replaceChildren(...s.players.map((p) => {
-    const li = h('li', { className: `${p.online ? '' : 'away'} ${had.has(p.id) ? '' : 'new'}` }, h('span', {}, p.name), !p.online && h('small', {}, '연결 끊김'),
-      h('button', { ariaLabel: `${p.name} 내보내기`, title: '내보내기', onclick: () => { if (confirm(`${p.name} 참가자를 내보낼까요?`)) send({ t: 'kick', id: p.id }); } }, '×'));
+    const li = h('li', { className: `${p.online ? '' : 'away'} ${had.has(p.id) ? '' : 'new'}` }, h('span', {}, p.name), p.host && h('small', {}, '방장'), !p.online && h('small', {}, '연결 끊김'),
+      !p.host && h('button', { ariaLabel: `${p.name} 내보내기`, title: '내보내기', onclick: () => { if (confirm(`${p.name} 참가자를 내보낼까요?`)) send({ t: 'kick', id: p.id }); } }, '×'));
     li.dataset.id = p.id;
     return li;
   }));
@@ -109,19 +119,19 @@ function lobby(fresh) {
 
 const quit = () => { if (confirm('게임을 멈추고 대기실로 돌아갈까요? 이번 기록은 사라져요.')) send({ t: 'lobby' }); };
 
+const tools = () => [h('button', { className: 'plain', onclick: () => send({ t: 'skip' }) }, '다음으로'), h('button', { className: 'plain', onclick: quit }, '그만하기')];
+setup({ send, clock, tools });
+
 const top = () => h('header', { className: 'bar' },
-  h('b', {}, state.title), h('span', {}, `${state.round + 1}/${state.rounds} 라운드 · ${state.roundInfo.title}`), h('span', { className: 'small' }, `방 번호 ${state.code}`), clock.el(),
-  h('button', { className: 'plain', onclick: () => send({ t: 'skip' }) }, '다음으로'),
-  h('button', { className: 'plain', onclick: quit }, '그만하기'));
+  h('b', {}, state.title), h('span', {}, `${state.round + 1}/${state.rounds} 라운드 · ${state.roundInfo.title}`), h('span', { className: 'small' }, `방 번호 ${state.code}`), clock.el(), tools());
 
 function render() {
   const s = state;
   const key = [s.phase, s.round, s.gameId].join();
   const fresh = s.phase === 'lobby' ? view !== 'lobby' : key !== view;
   view = s.phase === 'lobby' ? 'lobby' : key;
-  if (s.live && s.phase === 'mission') {
-    return runLive(s, { me: -1, send, bar: [h('button', { className: 'plain', onclick: () => send({ t: 'skip' }) }, '다음으로'), h('button', { className: 'plain', onclick: quit }, '그만하기')] });
-  }
+  if (s.self && playing(s)) return playRound(s.self, fresh);
+  if (s.live && s.phase === 'mission') return runLive(s, { me: -1, send, bar: tools() });
   endLive();
   if (s.live) preload();
   if (s.phase === 'lobby') return lobby(fresh);
@@ -143,6 +153,7 @@ function render() {
   show(h('section', { className: 'recap' }, h('p', { className: 'big' }, `${s.title} 완료`), s.maxStars > 0 && stars(s.stars, s.maxStars), h('h1', {}, s.maxStars ? `${s.score}점` : s.results.at(-1).line),
     h('ol', { className: 'rounds' }, s.results.map((r, i) => h('li', {}, h('b', {}, `${i + 1}라운드`), h('span', {}, `${r.line} ${r.stars === null ? r.detail : ''}`), r.stars !== null && stars(r.stars, 3)))),
     h('div', { className: 'card' }, h('b', {}, '방금 여러분이 한 일'), h('p', { className: 'big' }, s.lesson)),
+    s.self && h('div', { className: 'card' }, h('b', {}, '내가 푼 문제'), h('p', { className: 'big' }, s.self.mine.tried ? `${s.self.mine.tried}문제 중 ${s.self.mine.firstOk}문제를 첫 번에 맞혔어요.` : '다음에는 문제도 풀어 보세요.')),
     h('footer', {},
       h('button', { className: 'plain', onclick: bye }, '방 닫기'),
       h('button', { className: 'plain', onclick: () => { if (confirm('학생별 결과가 화면에 나와요. 큰 화면 공유를 끈 뒤 여세요.')) send({ t: 'report' }); } }, '교사용 보고서'),
@@ -180,81 +191,7 @@ function lights(fresh) {
     h('p', {}, t.members.join(', ')))));
 }
 
-const spots = new Map();
-let canvas = null;
 function sea(fresh) {
   if (!fresh) { app.querySelector('.tally').textContent = `배달 ${state.board.delivered} / ${state.board.total}`; return; }
-  spots.clear();
-  canvas = h('canvas', { role: 'img', ariaLabel: '갈림길 지도와 이동 중인 캡슐' });
-  show(top(), h('div', { className: 'seabar' }, h('p', { className: 'hint' }, state.roundInfo.hint), h('p', { className: 'tally' }, `배달 0 / ${state.board.total}`)), h('div', { className: 'sea' }, canvas));
-  requestAnimationFrame(draw);
-}
-
-function draw(time) {
-  if (!canvas?.isConnected) return;
-  requestAnimationFrame(draw);
-  const b = state?.board;
-  if (b?.game !== 'current') return;
-  const ratio = Math.min(2, devicePixelRatio);
-  const { clientWidth: W, clientHeight: H } = canvas;
-  if (canvas.width !== Math.round(W * ratio)) canvas.width = Math.round(W * ratio);
-  if (canvas.height !== Math.round(H * ratio)) canvas.height = Math.round(H * ratio);
-  const c = canvas.getContext('2d');
-  c.setTransform(ratio, 0, 0, ratio, 0, 0);
-  c.clearRect(0, 0, W, H);
-  const px = Math.max(60, W * 0.08);
-  const py = 62;
-  const at = (n) => [px + ((n.x + 0.18) / (b.cols - 0.64)) * (W - px * 2), py + ((n.y + 0.18) / (b.rows - 0.64)) * (H - py * 2)];
-  const R = Math.min(26, W / b.cols / 5, H / b.rows / 4.4);
-  const label = Math.max(14, Math.min(20, W / b.cols / 8));
-  c.lineCap = 'round';
-  // 정전 라운드에서는 통로 대신 이름과 막힘만 보여 준다.
-  if (!b.dark) for (const [i, j, ok] of b.links) {
-    if (!ok) continue;
-    c.strokeStyle = 'rgba(95,224,208,.42)';
-    c.lineWidth = 7;
-    c.beginPath(); c.moveTo(...at(b.nodes[i])); c.lineTo(...at(b.nodes[j])); c.stroke();
-  }
-  c.textAlign = 'center';
-  b.nodes.forEach((n, i) => {
-    const [x, y] = at(n);
-    const lab = b.labs.indexOf(i);
-    const full = n.load >= 3;
-    c.beginPath(); c.arc(x, y, R, 0, 7);
-    c.fillStyle = full ? '#7d2436' : b.dark ? '#0a3444' : '#0e6a7e';
-    c.fill();
-    c.lineWidth = lab >= 0 ? 6 : 3;
-    c.strokeStyle = full ? '#ff5d73' : lab >= 0 ? LABS[lab].color : b.dark ? '#2c6475' : '#5fe0d0';
-    c.stroke();
-    c.font = `${label}px Jua, sans-serif`;
-    c.fillStyle = n.name ? '#fff' : '#86aab6';
-    c.fillText(n.name || '로봇', x, y + R + label + 3);
-    if (lab >= 0) { c.fillStyle = LABS[lab].color; c.fillText(LABS[lab].name, x, y - R - 9); }
-  });
-  const alive = new Set();
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (const cap of b.caps) {
-    alive.add(cap.id);
-    const [ax, ay] = at(b.nodes[cap.a]);
-    const [bx, by] = at(b.nodes[cap.b]);
-    const tx = ax + (bx - ax) * cap.p + (cap.a === cap.b ? (cap.i - Math.min(2, b.nodes[cap.a].load - 1) / 2) * R * 0.75 : 0);
-    const ty = ay + (by - ay) * cap.p;
-    const s = spots.get(cap.id) ?? { x: tx, y: ty };
-    s.x += (tx - s.x) * (calm ? 1 : 0.14);
-    s.y += (ty - s.y) * (calm ? 1 : 0.14);
-    spots.set(cap.id, s);
-    const size = R * 0.85;
-    const bob = calm ? 0 : Math.sin(time / 300 + cap.id) * 1.5;
-    c.save();
-    c.translate(s.x - size / 2, s.y - size / 2 + bob);
-    c.scale(size / 24, size / 24);
-    c.shadowColor = LABS[cap.dest].color;
-    c.shadowBlur = 14;
-    c.fillStyle = LABS[cap.dest].color;
-    c.fill(path2d[LABS[cap.dest].shape]);
-    c.shadowBlur = 0;
-    c.lineWidth = 2; c.strokeStyle = '#06202e'; c.stroke(path2d[LABS[cap.dest].shape]);
-    c.restore();
-  }
-  for (const id of spots.keys()) if (!alive.has(id)) spots.delete(id);
+  show(top(), h('div', { className: 'seabar' }, h('p', { className: 'hint' }, state.roundInfo.hint), h('p', { className: 'tally' }, `배달 0 / ${state.board.total}`)), h('div', { className: 'sea' }, seaMap(() => state.board)));
 }

@@ -66,7 +66,9 @@ parent.postMessage({ type: 'arcade-score', score: 1234, note: '휠체어' }, '*'
 
 ## 심해 연구소 다시 복사하기
 
-`apps/cs-kit-game/`은 [cs-kit-game](https://github.com/semyo0513/cs-kit-game)을 복사해 만든 것입니다. 원본을 고친 뒤 원본 폴더에서 `npm ci`를 하고 아래 명령을 실행하면 다시 복사합니다. 직접 고친 내용은 덮어써지므로 `tools/add-cs-kit.mjs`를 고치세요.
+`apps/cs-kit-game/`은 [cs-kit-game](https://github.com/semyo0513/cs-kit-game)을 복사해 만든 것입니다. 원본을 고친 뒤 원본 폴더에서 `npm ci`를 하고 아래 명령을 실행하면 다시 복사합니다. `apps/cs-kit-game/` 안을 직접 고치면 덮어써집니다.
+
+기본 문제는 원본과 달리 청소년 사회참여 문제입니다. `tools/cs-kit-questions.txt`에서 고치고 같은 명령을 실행하세요. 한 줄에 `문제|보기1|보기2|보기3|보기4|정답|해설` 순서로 씁니다.
 
 ```
 node tools/add-cs-kit.mjs "cs-kit-game 폴더 경로"
