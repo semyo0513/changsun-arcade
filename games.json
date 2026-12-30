@@ -1,7 +1,20 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28",
+  "updatedAt": "2026-12-30",
   "games": [
+    {
+      "id": "jinju-mandu",
+      "title": "내 고향 진주 만들기",
+      "desc": "버스, 학교, 남강, 병원 가운데 진주의 고민 하나를 골라 해결하고 나만의 만두를 빚으세요. 다 만들면 요리사 등급과 영수증을 받습니다.",
+      "author": "창순기획",
+      "type": "html",
+      "cover": "covers/jinju-mandu.jpg",
+      "controls": [
+        "mouse",
+        "touch"
+      ],
+      "updatedAt": "2026-12-30"
+    },
     {
       "id": "cs-kit-game",
       "title": "심해 연구소",
